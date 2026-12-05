@@ -31,7 +31,16 @@
   .cur .nav { margin-left: auto; display: flex; gap: 6px; }
   .cur .nav button { background: #8c1c13; color: #fff; }
   .cur .nav button:hover { background: #a8281d; }
-  .mates { font-size: 13px; color: #6b5844; margin-bottom: 12px; }
+  .mates { font-size: 13px; color: #6b5844; margin-bottom: 10px; }
+  .modrow { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+  .modrow label { font-size: 13px; font-weight: 600; color: #6b5844; }
+  .modrow textarea { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #c4b29a; border-radius: 6px; resize: vertical; min-height: 52px; background: #fff; }
+  .cur .nav button.ghost { background: #fff; color: #8c1c13; border: 1px solid #8c1c13; }
+  .cur .nav button.ghost:hover { background: #f3d9b1; }
+  .p.skip .nm { color: #a8957f; font-style: italic; }
+  .p.sel.skip .nm { color: #f3d9b1; }
+  .p .tag { font-size: 11px; opacity: .75; }
+  .p .skipdot { width: 22px; height: 35px; border-radius: 2px; flex: none; background: repeating-linear-gradient(45deg, #e6dccb 0 4px, #f6f1e7 4px 8px); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
   .card { position: relative; cursor: pointer; border-radius: 6px; overflow: hidden; background: #fff; border: 3px solid transparent; box-shadow: 0 1px 3px rgba(0,0,0,.15); transition: transform .08s; }
   .card:hover { transform: translateY(-2px); border-color: #e0a84b; }
@@ -42,6 +51,7 @@
   .card .cnt.zero { display: none; }
   .hint { font-size: 12px; color: #8a7560; margin-top: 14px; }
   #login { position: fixed; inset: 0; background: #f6f1e7; display: flex; align-items: center; justify-content: center; z-index: 10; }
+  #login[hidden] { display: none; }
   #login form { background: #fff; padding: 28px 30px; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 12px; width: 300px; }
   #login h2 { margin: 0; font-size: 20px; color: #8c1c13; }
   #login input { font: inherit; padding: 8px 10px; border: 1px solid #c4b29a; border-radius: 6px; }
@@ -59,7 +69,7 @@
 </header>
 <main>
   <aside>
-    <div class="filter"><label><input type="checkbox" id="onlyEmpty"> Solo sin carta</label></div>
+    <div class="filter"><label><input type="checkbox" id="onlyEmpty"> Solo pendientes (sin carta y sin saltar)</label></div>
     <div id="list"></div>
   </aside>
   <section>
@@ -70,14 +80,19 @@
       </div>
       <div class="chosen" id="chosen"></div>
       <div class="nav">
-        <button id="clear">Quitar carta</button>
+        <button id="skip" class="ghost">Saltar</button>
+        <button id="clear" class="ghost">Quitar carta</button>
         <button id="prev">← Anterior</button>
         <button id="next">Siguiente →</button>
       </div>
     </div>
     <div class="mates" id="mates"></div>
+    <div class="modrow">
+      <label for="mod">Modificación a la carta (opcional)</label>
+      <textarea id="mod" rows="2" placeholder="Ej.: que el catrín lleve lentes y barba. Déjalo en blanco si no quieres ninguna modificación."></textarea>
+    </div>
     <div class="grid" id="grid"></div>
-    <div class="hint">Clic en una carta para asignarla y pasar al siguiente invitado sin carta. El número en la esquina indica cuántos invitados ya la tienen. Todo se guarda automáticamente en este navegador; usa "Descargar CSV" para obtener nombres_cartas.csv.</div>
+    <div class="hint">Clic en una carta para asignarla y pasar al siguiente invitado pendiente. "Saltar" deja al invitado para que lo elija la otra persona. El número en la esquina de cada carta indica cuántos invitados ya la tienen. Todo se guarda automáticamente en este navegador; usa "Descargar CSV" para obtener nombres_cartas.csv. "Cargar CSV" combina un CSV con lo que ya tienes.</div>
   </section>
 </main>
 <div id="login" hidden>
@@ -121,11 +136,14 @@ const cards = CARDS.map(c => ({ ...c, src: c.img || "cards/" + c.file, label: c.
 const byId = Object.fromEntries(cards.map(c => [c.id, c]));
 const people = [];
 GUESTS.forEach((g, gi) => g.personas.forEach((name, si) => people.push({ key: gi + "-" + si, gi, si, name, grupo: g.grupo })));
-const STORE = "loteria-boda-bases";
+const STORE = "loteria-boda-bases", STORE_MOD = "loteria-boda-mods", STORE_SKIP = "loteria-boda-saltar";
 let pick = JSON.parse(localStorage.getItem(STORE) || "{}");
+let mods = JSON.parse(localStorage.getItem(STORE_MOD) || "{}");
+let skip = JSON.parse(localStorage.getItem(STORE_SKIP) || "{}");
 let cur = 0;
 const $ = id => document.getElementById(id);
-const save = () => localStorage.setItem(STORE, JSON.stringify(pick));
+const save = () => { localStorage.setItem(STORE, JSON.stringify(pick)); localStorage.setItem(STORE_MOD, JSON.stringify(mods)); localStorage.setItem(STORE_SKIP, JSON.stringify(skip)); };
+const pending = p => !pick[p.key] && !skip[p.key];
 
 function counts() { const m = {}; Object.values(pick).forEach(v => m[v] = (m[v] || 0) + 1); return m; }
 
@@ -133,10 +151,12 @@ function renderList() {
   const only = $("onlyEmpty").checked;
   let html = "", lastG = -1;
   people.forEach((p, i) => {
-    if (only && pick[p.key] && i !== cur) return;
+    if (only && !pending(p) && i !== cur) return;
     if (p.gi !== lastG) { html += `<div class="grp">${esc(p.grupo)}</div>`; lastG = p.gi; }
-    const c = byId[pick[p.key]];
-    html += `<div class="p${i === cur ? " sel" : ""}" data-i="${i}">${c ? `<img src="${c.src}" alt="">` : `<span class="dot"></span>`}<span class="nm">${esc(p.name)}</span></div>`;
+    const c = byId[pick[p.key]], sk = !c && skip[p.key];
+    const thumb = c ? `<img src="${c.src}" alt="">` : sk ? `<span class="skipdot"></span>` : `<span class="dot"></span>`;
+    const tags = (sk ? `<span class="tag">saltado</span>` : "") + (mods[p.key] ? `<span class="tag" title="${esc(mods[p.key])}">✎</span>` : "");
+    html += `<div class="p${i === cur ? " sel" : ""}${sk ? " skip" : ""}" data-i="${i}">${thumb}<span class="nm">${esc(p.name)}</span>${tags}</div>`;
   });
   $("list").innerHTML = html;
   const sel = $("list").querySelector(".sel"); if (sel) sel.scrollIntoView({ block: "nearest" });
@@ -146,36 +166,48 @@ function renderMain() {
   const p = people[cur], m = counts(), mine = pick[p.key];
   $("who").textContent = p.name;
   $("gname").textContent = "Grupo: " + p.grupo + "  ·  invitado " + (cur + 1) + " de " + people.length;
-  $("chosen").textContent = mine ? "Carta: " + byId[mine].label : "Sin carta";
+  $("chosen").textContent = mine ? "Carta: " + byId[mine].label : skip[p.key] ? "Saltado (lo elige la otra persona)" : "Sin carta";
+  $("skip").textContent = skip[p.key] ? "Quitar salto" : "Saltar";
+  if (document.activeElement !== $("mod")) $("mod").value = mods[p.key] || "";
   const mates = people.filter(q => q.gi === p.gi && q.key !== p.key).map(q => q.name + (pick[q.key] ? " (" + byId[pick[q.key]].label + ")" : ""));
   $("mates").textContent = mates.length ? "Mismo grupo: " + mates.join(" · ") : "";
   $("grid").innerHTML = cards.map(c => `<div class="card${c.id === mine ? " on" : ""}" data-id="${c.id}"><img src="${c.src}" alt="${esc(c.label)}"><span class="cnt${m[c.id] ? "" : " zero"}">${m[c.id] || 0}</span><div class="lbl">${esc(c.label)}</div></div>`).join("");
-  const done = Object.keys(pick).length;
-  $("prog").textContent = done + " / " + people.length + " con carta";
+  const done = people.filter(q => pick[q.key]).length, sk = people.filter(q => !pick[q.key] && skip[q.key]).length;
+  $("prog").textContent = done + " con carta · " + sk + " saltados · " + (people.length - done - sk) + " pendientes";
 }
 function render() { renderList(); renderMain(); }
 function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" })[ch]); }
 
 function nextEmpty() {
-  for (let k = 1; k <= people.length; k++) { const i = (cur + k) % people.length; if (!pick[people[i].key]) return i; }
+  for (let k = 1; k <= people.length; k++) { const i = (cur + k) % people.length; if (pending(people[i])) return i; }
   return Math.min(cur + 1, people.length - 1);
 }
+const go = i => { $("mod").blur(); cur = i; render(); };
 
-$("grid").onclick = e => { const el = e.target.closest(".card"); if (!el) return; pick[people[cur].key] = el.dataset.id; save(); cur = nextEmpty(); render(); };
-$("list").onclick = e => { const el = e.target.closest(".p"); if (!el) return; cur = +el.dataset.i; render(); };
-$("prev").onclick = () => { cur = Math.max(0, cur - 1); render(); };
-$("next").onclick = () => { cur = Math.min(people.length - 1, cur + 1); render(); };
+$("grid").onclick = e => { const el = e.target.closest(".card"); if (!el) return; const k = people[cur].key; pick[k] = el.dataset.id; delete skip[k]; save(); go(nextEmpty()); };
+$("list").onclick = e => { const el = e.target.closest(".p"); if (!el) return; go(+el.dataset.i); };
+$("prev").onclick = () => go(Math.max(0, cur - 1));
+$("next").onclick = () => go(Math.min(people.length - 1, cur + 1));
 $("clear").onclick = () => { delete pick[people[cur].key]; save(); render(); };
+$("skip").onclick = () => {
+  const k = people[cur].key;
+  if (skip[k]) { delete skip[k]; save(); render(); }
+  else { skip[k] = true; delete pick[k]; save(); go(nextEmpty()); }
+};
+$("mod").oninput = () => { const k = people[cur].key, v = $("mod").value; if (v.trim()) mods[k] = v; else delete mods[k]; save(); renderList(); };
 $("onlyEmpty").onchange = renderList;
-document.addEventListener("keydown", e => { if (e.key === "ArrowRight") $("next").click(); if (e.key === "ArrowLeft") $("prev").click(); });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("textarea, input")) return;
+  if (e.key === "ArrowRight") $("next").click(); if (e.key === "ArrowLeft") $("prev").click();
+});
 
 function csvCell(v) { v = v == null ? "" : String(v); return '"' + v.replace(/"/g, '""') + '"'; }
 $("exp").onclick = () => {
-  const head = ["Nombre"]; for (let i = 1; i <= 5; i++) head.push("Carta" + i, "Base" + i);
+  const head = ["Nombre"]; for (let i = 1; i <= 5; i++) head.push("Carta" + i, "Base" + i, "Mod" + i);
   const lines = [head.map(csvCell).join(",")];
   GUESTS.forEach((g, gi) => {
     const row = [g.grupo];
-    for (let si = 0; si < 5; si++) row.push(g.personas[si] || "", pick[gi + "-" + si] || "");
+    for (let si = 0; si < 5; si++) { const k = gi + "-" + si; row.push(g.personas[si] || "", pick[k] || "", (mods[k] || "").trim()); }
     lines.push(row.map(csvCell).join(","));
   });
   const blob = new Blob(["﻿" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
@@ -199,21 +231,27 @@ function parseCSV(t) {
 $("imp").onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
   const rows = parseCSV(await file.text()); const head = rows.shift();
-  let n = 0; const np = {};
+  const col = name => head.indexOf(name), cell = (r, name) => col(name) < 0 ? "" : (r[col(name)] || "").trim();
+  const np = {}, nm = {};
   rows.forEach((r, ri) => {
     const gname = (r[0] || "").trim();
     const gi = GUESTS[ri] && GUESTS[ri].grupo === gname ? ri : GUESTS.findIndex(g => g.grupo === gname); if (gi < 0) return;
-    for (let si = 0; si < 5; si++) {
-      const name = (r[head.indexOf("Carta" + (si + 1))] || "").trim(), base = (r[head.indexOf("Base" + (si + 1))] || "").trim();
-      const s2 = GUESTS[gi].personas.indexOf(name);
-      if (base && byId[base] && s2 >= 0) { np[gi + "-" + s2] = base; n++; }
+    for (let si = 1; si <= 5; si++) {
+      const s2 = GUESTS[gi].personas.indexOf(cell(r, "Carta" + si)); if (s2 < 0) continue;
+      const base = cell(r, "Base" + si), mod = cell(r, "Mod" + si), k = gi + "-" + s2;
+      if (base && byId[base]) np[k] = base;
+      if (mod) nm[k] = mod;
     }
   });
-  if (!confirm("Se cargarán " + n + " cartas del CSV y reemplazarán las elecciones actuales. ¿Continuar?")) return;
-  pick = np; save(); render(); e.target.value = "";
+  e.target.value = "";
+  const n = Object.keys(np).length, m = Object.keys(nm).length;
+  if (!confirm("Se combinarán " + n + " cartas y " + m + " modificaciones del CSV con lo que ya tienes. Si un invitado ya tiene algo distinto, gana lo del CSV. ¿Continuar?")) return;
+  Object.entries(np).forEach(([k, v]) => { pick[k] = v; delete skip[k]; });
+  Object.assign(mods, nm);
+  save(); render();
 };
 
-cur = pick[people[0].key] ? nextEmpty() : 0;
+cur = pending(people[0]) ? 0 : nextEmpty();
 render();
 }
 </script>
