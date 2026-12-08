@@ -229,13 +229,15 @@ const PILLARS = {
           desc: "Pilar del Equilibrio (Kéter, Daat, Tiféret, Yesod, Maljut): el camino del centro, donde los opuestos se unen en armonía. Va de los novios al salón." },
 };
 const TREE = { cx: 712, dx: 250 };
-let flip = localStorage.getItem("boda-arbol-invertir") === "1";
-const sefPos = s => ({ x: TREE.cx + (flip ? -s.c : s.c) * TREE.dx, y: R_Y[s.r] });
+let flip = localStorage.getItem("boda-arbol-invertir-v2") === "1";
+// Por defecto la Misericordia (c = 1) va a la IZQUIERDA del plano; "Invertir pilares" la pasa a la derecha.
+const sideOf = c => flip ? c : -c;
+const sefPos = s => ({ x: TREE.cx + sideOf(s.c) * TREE.dx, y: R_Y[s.r] });
 // Fila de mesas -> sefirá: la fila más cercana a los novios toma la sefirá más alta (Jojmá / Biná).
 const rowR = y => y > 450 ? 0.5 : y > 300 ? 1.5 : 2.5;
 function assignTree() {
   TABLES.forEach(t => {
-    const screenSide = t.x < 600 ? -1 : t.x > 820 ? 1 : 0, c = flip ? -screenSide : screenSide;
+    const screenSide = t.x < 600 ? -1 : t.x > 820 ? 1 : 0, c = sideOf(screenSide);
     t.pillar = PILLARS[String(c)];
     t.sef = c === 0 ? SEF.keter : SEFIROT.find(s => s.c === c && s.r === rowR(t.y));
   });
@@ -281,7 +283,7 @@ function drawTree() {
   if (!$("showTree").checked) return;
   const tipOn = (node, text) => { node.setAttribute("pointer-events", "all"); node.style.cursor = "help"; node.onmousemove = ev => showTip(ev, text, true); node.onmouseleave = hideTip; };
   [-1, 0, 1].forEach(c => {
-    const P = PILLARS[String(c)], x = TREE.cx + (flip ? -c : c) * TREE.dx;
+    const P = PILLARS[String(c)], x = TREE.cx + sideOf(c) * TREE.dx;
     el("rect", { x: x - 60, y: 34, width: 120, height: 802, fill: P.color, opacity: .07 }, treeG);
     const t = el("text", { x, y: c === 0 ? 50 : 828, class: "pillartxt", fill: P.color }, treeG); t.textContent = P.name;
     tipOn(t, P.desc);
@@ -444,7 +446,7 @@ $("showNames").onchange = drawMap;
 $("showTree").checked = localStorage.getItem("boda-arbol-ver") !== "0";
 $("flipTree").checked = flip;
 $("showTree").onchange = () => { localStorage.setItem("boda-arbol-ver", $("showTree").checked ? "1" : "0"); drawTree(); render(); };
-$("flipTree").onchange = () => { flip = $("flipTree").checked; localStorage.setItem("boda-arbol-invertir", flip ? "1" : "0"); assignTree(); drawTree(); render(); };
+$("flipTree").onchange = () => { flip = $("flipTree").checked; localStorage.setItem("boda-arbol-invertir-v2", flip ? "1" : "0"); assignTree(); drawTree(); render(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") { selPeople = []; curTable = null; render(); } });
 
 // ---------- CSV ----------
