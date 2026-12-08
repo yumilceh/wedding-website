@@ -49,6 +49,8 @@
   .path { stroke: #a8780a; stroke-width: 3; opacity: .22; }
   .sefc { fill: #fff; stroke-width: 2; opacity: .85; }
   .sefc.hidden { stroke-dasharray: 3 3; opacity: .6; }
+  #tip.wide { white-space: normal; max-width: 300px; line-height: 1.4; font-size: 12.5px; }
+  .keter { fill: #a8780a; fill-opacity: .06; stroke: #a8780a; stroke-width: 2.5; stroke-dasharray: 2 5; stroke-linecap: round; }
   .sefn { font-size: 10px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
   .sefs { font-size: 7.5px; fill: #6b5844; text-anchor: middle; dominant-baseline: central; }
   .tsef { font-size: 10px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
@@ -187,37 +189,55 @@ const seatById = Object.fromEntries(seats.map(s => [s.id, s]));
 const tableLabel = t => t.id === "N" ? "Mesa de novios" : "Mesa " + t.id;
 
 // ---------- Árbol de la Vida ----------
-// Pilar central sobre el eje DJ – pista – novios: Kéter en el estrado, Maljut (el Reino, la Novia) en la mesa de novios.
+// Los novios son el lugar de lo divino: Kéter (la Corona) está en la mesa de novios y el árbol crece
+// desde ahí hacia el salón, hasta Maljut (el Reino, el mundo manifestado) en el estrado del DJ.
+// Las sefirot laterales se alinean con las tres filas de mesas de cada lado.
 const SEFIROT = [
-  { id: "keter",   name: "Kéter",   sub: "Corona",               c: 0,  r: 0 },
-  { id: "jojma",   name: "Jojmá",   sub: "Sabiduría",            c: 1,  r: 0.5 },
-  { id: "bina",    name: "Biná",    sub: "Entendimiento",        c: -1, r: 0.5 },
-  { id: "daat",    name: "Daat",    sub: "Conocimiento",         c: 0,  r: 1, hidden: true },
-  { id: "jesed",   name: "Jésed",   sub: "Bondad",               c: 1,  r: 1.5 },
-  { id: "guevura", name: "Guevurá", sub: "Fuerza",               c: -1, r: 1.5 },
-  { id: "tiferet", name: "Tiféret", sub: "Belleza · Armonía",    c: 0,  r: 2 },
-  { id: "netsaj",  name: "Nétsaj",  sub: "Victoria · Constancia",c: 1,  r: 2.5 },
-  { id: "hod",     name: "Hod",     sub: "Esplendor · Gratitud", c: -1, r: 2.5 },
-  { id: "yesod",   name: "Yesod",   sub: "Fundamento",           c: 0,  r: 3 },
-  { id: "maljut",  name: "Maljut",  sub: "Reino",                c: 0,  r: 4 },
+  { id: "keter",   name: "Kéter",   sub: "Corona",               c: 0,  r: 0,
+    desc: "La Corona: la voluntad divina, el origen de todo. Es el punto más alto del árbol y el lugar de lo divino; aquí, el lugar de los novios." },
+  { id: "jojma",   name: "Jojmá",   sub: "Sabiduría",            c: 1,  r: 0.5,
+    desc: "Sabiduría: el primer destello, la intuición creadora, la chispa de donde nace toda idea." },
+  { id: "bina",    name: "Biná",    sub: "Entendimiento",        c: -1, r: 0.5,
+    desc: "Entendimiento: la comprensión que recibe la chispa de la sabiduría y le da forma; la madre que gesta." },
+  { id: "daat",    name: "Daat",    sub: "Conocimiento",         c: 0,  r: 1, hidden: true,
+    desc: "Conocimiento: la sefirá oculta. La unión de sabiduría y entendimiento; conocer al otro de forma íntima." },
+  { id: "jesed",   name: "Jésed",   sub: "Bondad",               c: 1,  r: 1.5,
+    desc: "Bondad: el amor sin medida, la generosidad, dar sin condiciones." },
+  { id: "guevura", name: "Guevurá", sub: "Fuerza",               c: -1, r: 1.5,
+    desc: "Fuerza: disciplina, justicia y respeto; el límite que protege y le da forma al amor." },
+  { id: "tiferet", name: "Tiféret", sub: "Belleza · Armonía",    c: 0,  r: 2,
+    desc: "Belleza y armonía: el corazón del árbol. Equilibra la bondad y la fuerza; compasión y verdad." },
+  { id: "netsaj",  name: "Nétsaj",  sub: "Victoria · Constancia",c: 1,  r: 2.5,
+    desc: "Victoria y constancia: la perseverancia, la energía que no se rinde y lleva todo adelante." },
+  { id: "hod",     name: "Hod",     sub: "Esplendor · Gratitud", c: -1, r: 2.5,
+    desc: "Esplendor y gratitud: la humildad, el reconocimiento y la belleza de la palabra y la forma." },
+  { id: "yesod",   name: "Yesod",   sub: "Fundamento",           c: 0,  r: 3,
+    desc: "Fundamento: el vínculo que une y transmite; la base de toda relación." },
+  { id: "maljut",  name: "Maljut",  sub: "Reino",                c: 0,  r: 4,
+    desc: "Reino: el mundo manifestado, donde todo se hace realidad; la comunidad reunida en la fiesta." },
 ];
+// r -> posición vertical en el plano (Kéter abajo en los novios, Maljut arriba en el estrado)
+const R_Y = { 0: 712, 0.5: 560, 1: 470, 1.5: 375, 2: 305, 2.5: 232, 3: 176, 4: 118 };
 const SEF = Object.fromEntries(SEFIROT.map(s => [s.id, s]));
 const PATHS = [["keter","jojma"],["keter","bina"],["keter","tiferet"],["jojma","bina"],["jojma","tiferet"],["jojma","jesed"],["bina","tiferet"],["bina","guevura"],["jesed","guevura"],["jesed","tiferet"],["jesed","netsaj"],["guevura","tiferet"],["guevura","hod"],["tiferet","netsaj"],["tiferet","yesod"],["tiferet","hod"],["netsaj","hod"],["netsaj","yesod"],["netsaj","maljut"],["hod","yesod"],["hod","maljut"],["yesod","maljut"]];
 const PILLARS = {
-  "1":  { name: "Pilar de la Misericordia", sub: "expansión · amor · dar",   color: "#2f6db5" },
-  "-1": { name: "Pilar del Rigor",          sub: "forma · límite · recibir", color: "#b3261e" },
-  "0":  { name: "Pilar del Equilibrio",     sub: "armonía · unión",          color: "#a8780a" },
+  "1":  { name: "Pilar de la Misericordia", sub: "expansión · amor · dar",   color: "#2f6db5",
+          desc: "Pilar de la Misericordia (Jojmá, Jésed, Nétsaj): la fuerza que se expande, el amor que da, la mano derecha de lo divino." },
+  "-1": { name: "Pilar del Rigor",          sub: "forma · límite · recibir", color: "#b3261e",
+          desc: "Pilar del Rigor (Biná, Guevurá, Hod): la fuerza que contiene y da forma; estructura, límite y capacidad de recibir." },
+  "0":  { name: "Pilar del Equilibrio",     sub: "armonía · unión",          color: "#a8780a",
+          desc: "Pilar del Equilibrio (Kéter, Daat, Tiféret, Yesod, Maljut): el camino del centro, donde los opuestos se unen en armonía. Va de los novios al salón." },
 };
-const TREE = { cx: 712, dx: 250, y0: 118, u: 145 };
+const TREE = { cx: 712, dx: 250 };
 let flip = localStorage.getItem("boda-arbol-invertir") === "1";
-const sefPos = s => ({ x: TREE.cx + (flip ? -s.c : s.c) * TREE.dx, y: TREE.y0 + s.r * TREE.u });
+const sefPos = s => ({ x: TREE.cx + (flip ? -s.c : s.c) * TREE.dx, y: R_Y[s.r] });
+// Fila de mesas -> sefirá: la fila más cercana a los novios toma la sefirá más alta (Jojmá / Biná).
+const rowR = y => y > 450 ? 0.5 : y > 300 ? 1.5 : 2.5;
 function assignTree() {
   TABLES.forEach(t => {
     const screenSide = t.x < 600 ? -1 : t.x > 820 ? 1 : 0, c = flip ? -screenSide : screenSide;
     t.pillar = PILLARS[String(c)];
-    let best = null, bd = Infinity;
-    SEFIROT.filter(s => s.c === c && !s.hidden).forEach(s => { const p = sefPos(s), d = Math.hypot(p.x - t.x, p.y - t.y); if (d < bd) { bd = d; best = s; } });
-    t.sef = best;
+    t.sef = c === 0 ? SEF.keter : SEFIROT.find(s => s.c === c && s.r === rowR(t.y));
   });
 }
 assignTree();
@@ -259,17 +279,25 @@ function drawTree() {
   treeG = el("g", { "pointer-events": "none" }, svg);
   if (dyn) svg.insertBefore(treeG, dyn);
   if (!$("showTree").checked) return;
+  const tipOn = (node, text) => { node.setAttribute("pointer-events", "all"); node.style.cursor = "help"; node.onmousemove = ev => showTip(ev, text, true); node.onmouseleave = hideTip; };
   [-1, 0, 1].forEach(c => {
     const P = PILLARS[String(c)], x = TREE.cx + (flip ? -c : c) * TREE.dx;
     el("rect", { x: x - 60, y: 34, width: 120, height: 802, fill: P.color, opacity: .07 }, treeG);
-    const t = el("text", { x, y: 828, class: "pillartxt", fill: P.color }, treeG); t.textContent = P.name;
+    const t = el("text", { x, y: c === 0 ? 50 : 828, class: "pillartxt", fill: P.color }, treeG); t.textContent = P.name;
+    tipOn(t, P.desc);
   });
   PATHS.forEach(([a, b]) => { const p = sefPos(SEF[a]), q = sefPos(SEF[b]); el("line", { x1: p.x, y1: p.y, x2: q.x, y2: q.y, class: "path" }, treeG); });
-  SEFIROT.forEach(s => {
-    const p = sefPos(s), col = PILLARS[String(s.c)].color;
-    el("circle", { cx: p.x, cy: p.y, r: 20, class: "sefc" + (s.hidden ? " hidden" : ""), stroke: col }, treeG);
-    el("text", { x: p.x, y: p.y - 3, class: "sefn", fill: col }, treeG).textContent = s.name;
-    el("text", { x: p.x, y: p.y + 8, class: "sefs" }, treeG).textContent = s.sub.split(" · ")[0];
+  // Kéter: una corona dorada alrededor de la mesa de novios
+  const k = sefPos(SEF.keter);
+  el("ellipse", { cx: k.x, cy: k.y - 6, rx: 92, ry: 64, class: "keter" }, treeG);
+  const kt = el("text", { x: k.x, y: k.y + 70, class: "sefn", fill: PILLARS["0"].color }, treeG); kt.textContent = "Kéter · Corona";
+  tipOn(kt, "Kéter — " + SEF.keter.desc);
+  SEFIROT.filter(s => s.id !== "keter").forEach(s => {
+    const p = sefPos(s), col = PILLARS[String(s.c)].color, g = el("g", {}, treeG);
+    el("circle", { cx: p.x, cy: p.y, r: 20, class: "sefc" + (s.hidden ? " hidden" : ""), stroke: col }, g);
+    el("text", { x: p.x, y: p.y - 3, class: "sefn", fill: col }, g).textContent = s.name;
+    el("text", { x: p.x, y: p.y + 8, class: "sefs" }, g).textContent = s.sub.split(" · ")[0];
+    tipOn(g, s.name + " — " + s.desc);
   });
 }
 function drawMap() {
@@ -286,6 +314,10 @@ function drawMap() {
     else shape = el("rect", { x: t.x - 58, y: t.y - 24, width: 116, height: 48, rx: 4 }, dyn);
     shape.setAttribute("class", cls);
     shape.onclick = () => { curTable = t; render(); };
+    if ($("showTree").checked && t.sef) {
+      shape.onmousemove = ev => showTip(ev, `${tableLabel(t)} · ${t.sef.name} (${t.sef.sub}) — ${t.sef.desc} · ${t.pillar.name}.`, true);
+      shape.onmouseleave = hideTip;
+    }
     const tree = $("showTree").checked;
     el("text", { x: t.x, y: t.y - (tree ? 12 : 6), class: "tnum" }, dyn).textContent = t.id === "N" ? "Novios" : t.id;
     if (tree && t.sef) el("text", { x: t.x, y: t.y + 3, class: "tsef", fill: t.pillar.color }, dyn).textContent = t.sef.name;
@@ -304,7 +336,12 @@ function drawMap() {
     });
   });
 }
-function showTip(ev, text) { const t = $("tip"); t.textContent = text; t.style.display = "block"; t.style.left = ev.clientX + 12 + "px"; t.style.top = ev.clientY + 12 + "px"; }
+function showTip(ev, text, wide) {
+  const t = $("tip"); t.textContent = text; t.classList.toggle("wide", !!wide); t.style.display = "block";
+  const w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = Math.min(ev.clientX + 12, innerWidth - w - 8) + "px";
+  t.style.top = (ev.clientY + 14 + h > innerHeight ? ev.clientY - h - 10 : ev.clientY + 14) + "px";
+}
 function hideTip() { $("tip").style.display = "none"; }
 
 // ---------- Asignar ----------
@@ -385,12 +422,12 @@ function renderPanel() {
   if (curTable) {
     const o = occ(), t = curTable, used = t.seats.filter(s => o[s.id]).length;
     html += `<h2>${tableLabel(t)}</h2>`;
-    if ($("showTree").checked && t.sef) html += `<div class="pil" style="color:${t.pillar.color}">${t.pillar.name} · ${t.sef.name} (${t.sef.sub})</div><div class="sub" style="margin-bottom:2px">${t.pillar.sub}</div>`;
+    if ($("showTree").checked && t.sef) html += `<div class="pil" style="color:${t.pillar.color}">${t.pillar.name} · ${t.sef.name} (${t.sef.sub})</div><div class="sub" style="margin-bottom:6px">${esc(t.sef.desc)}<br><i>${t.pillar.sub}</i></div>`;
     html += `<div class="sub">${used} de ${t.seats.length} sitios ocupados</div><ol>`;
     t.seats.forEach(s => { const k = o[s.id]; html += k ? `<li>${esc(byKey[k].name)}<span class="x" data-unseat="${k}" title="Quitar">✕</span></li>` : `<li class="empty">libre</li>`; });
     html += `</ol>`;
   } else if (!selPeople.length) {
-    html += `<div class="help"><b>Cómo se usa</b><br>1. Elige a una persona en la lista de la izquierda (o clic en el nombre de un grupo para elegir a todo el grupo).<br>2. Clic en un sitio libre del plano para sentarla. Si eliges a un grupo, se sientan juntos desde ese sitio.<br>3. Clic en un sitio ocupado (sin nadie elegido) para seleccionar a esa persona y moverla.<br>4. Clic en una mesa para ver quién está sentado.<br><br><b>Árbol de la vida</b><br>El pilar central va del estrado (Kéter) a la mesa de novios (Maljut). Las mesas de un lado quedan en el <span style="color:#2f6db5">Pilar de la Misericordia</span> y las del otro en el <span style="color:#b3261e">Pilar del Rigor</span>; cada mesa lleva la sefirá más cercana. "Invertir pilares" cambia los lados.<br><br>Pasa el mouse sobre una silla para ver el nombre, o activa "Nombres en el plano". Todo se guarda en este navegador; "Descargar CSV" te da la lista por mesa.</div>`;
+    html += `<div class="help"><b>Cómo se usa</b><br>1. Elige a una persona en la lista de la izquierda (o clic en el nombre de un grupo para elegir a todo el grupo).<br>2. Clic en un sitio libre del plano para sentarla. Si eliges a un grupo, se sientan juntos desde ese sitio.<br>3. Clic en un sitio ocupado (sin nadie elegido) para seleccionar a esa persona y moverla.<br>4. Clic en una mesa para ver quién está sentado.<br><br><b>Árbol de la vida</b><br>Los novios son el lugar de lo divino: Kéter (la Corona) está en su mesa y el árbol crece desde ahí hasta Maljut (el Reino) en el estrado. Las mesas de un lado quedan en el <span style="color:#2f6db5">Pilar de la Misericordia</span> y las del otro en el <span style="color:#b3261e">Pilar del Rigor</span>; cada fila de mesas lleva una sefirá (la fila más cercana a los novios, la más alta). Pasa el puntero por cualquier nombre o mesa para ver su significado. "Invertir pilares" cambia los lados.<br><br>Pasa el mouse sobre una silla para ver el nombre, o activa "Nombres en el plano". Todo se guarda en este navegador; "Descargar CSV" te da la lista por mesa.</div>`;
   }
   $("panel").innerHTML = html;
 }
