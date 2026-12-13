@@ -70,6 +70,29 @@
   #panel .selinfo { background: #f3e7d3; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
   #panel .selinfo button { margin-top: 6px; background: #8c1c13; color: #fff; font-size: 13px; padding: 5px 10px; }
   #tip { position: fixed; pointer-events: none; background: rgba(43,33,24,.92); color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 5px; display: none; z-index: 5; white-space: nowrap; }
+  #printlist { display: none; }
+  #printlist h1 { font-size: 20px; margin: 0 0 2px; color: #8c1c13; }
+  #printlist .psub { font-size: 11px; color: #6b5844; margin-bottom: 8px; }
+  #printlist .pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  #printlist .pcard { border: 1px solid #c4b29a; border-radius: 6px; padding: 6px 8px; break-inside: avoid; font-size: 10.5px; }
+  #printlist .pcard h3 { margin: 0 0 3px; font-size: 12.5px; color: #2b2118; }
+  #printlist .pcard h3 span { float: right; font-weight: 400; color: #8a7560; font-size: 10px; }
+  #printlist ol { margin: 0; padding-left: 20px; }
+  #printlist li { line-height: 1.35; }
+  #printlist .pfree { margin-top: 8px; }
+  #printlist .pfree i { color: #8a7560; }
+  @page { size: A4 landscape; margin: 9mm; }
+  @media print {
+    body { height: auto; display: block; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    header, aside, #tip, #login { display: none !important; }
+    main { display: block; }
+    #mapwrap { display: block; padding: 0; overflow: visible; break-after: page; text-align: center; }
+    #mapwrap svg { width: auto; max-width: 100%; height: 186mm; max-height: none; }
+    .st.target { fill: #fff; }
+    .sefnode.side { display: none; }
+    .path { opacity: .14; }
+    #printlist { display: block; }
+  }
   #login { position: fixed; inset: 0; background: #f6f1e7; display: flex; align-items: center; justify-content: center; z-index: 10; }
   #login[hidden] { display: none; }
   #login form { background: #fff; padding: 28px 30px; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 12px; width: 300px; }
@@ -88,6 +111,7 @@
   <label class="btn"><input type="checkbox" id="showNames"> Nombres en el plano</label>
   <label class="btn">Cargar CSV<input type="file" id="imp" accept=".csv" hidden></label>
   <button id="exp">Descargar CSV</button>
+  <button id="print">Imprimir / PDF</button>
 </header>
 <main>
   <aside>
@@ -110,6 +134,8 @@
     <div class="err" id="loginErr"></div>
   </form>
 </div>
+<div id="printlist"></div>
+<script src="comun.js"></script>
 <script src="datos_cartas.js"></script>
 <script>
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -129,14 +155,14 @@ if (window.ENC) {
   document.getElementById("loginForm").onsubmit = async e => {
     e.preventDefault();
     const err = document.getElementById("loginErr"); err.textContent = "Abriendo…";
-    try { const d = await decrypt(window.ENC, document.getElementById("pw").value); login.remove(); start(d.guests); }
+    try { const d = await decrypt(window.ENC, document.getElementById("pw").value); login.remove(); start(d.guests, d.alias, d.v1); }
     catch { err.textContent = "Contraseña incorrecta"; }
   };
 } else {
-  start(window.GUESTS);
+  start(window.GUESTS, window.ALIAS, window.GUESTS_V1);
 }
 
-function start(GUESTS) {
+function start(GUESTS, ALIAS, GUESTS_V1) {
 // ---------- Layout (coordenadas tomadas del plano "LAYEDIT A Y J.pdf") ----------
 // tipo: "round" (10), "rect" (10, vertical), "recth" (10, horizontal), "square" (12, rombo), "novios"
 const TABLES = [
@@ -246,16 +272,20 @@ assignTree();
 const seatLabel = s => (s.t.id === "N" ? "Novios" : "M" + s.t.id) + "·" + s.n;
 
 // ---------- Invitados ----------
-const people = [];
-GUESTS.forEach((g, gi) => g.personas.forEach((name, si) => people.push({ key: gi + "-" + si, gi, si, name, grupo: g.grupo })));
+const people = Comun.buildPeople(GUESTS);
 const byKey = Object.fromEntries(people.map(p => [p.key, p]));
+const resolve = Comun.makeResolver(ALIAS), findPerson = Comun.finder(people, resolve);
 
 // ---------- Estado ----------
-const STORE = "boda-mesas";
-let seatOf = JSON.parse(localStorage.getItem(STORE) || "{}");      // personKey -> seatId
-Object.keys(seatOf).forEach(k => { if (!byKey[k] || !seatById[seatOf[k]]) delete seatOf[k]; });
+// v2: guardado por nombre (la versión anterior, por posición en la lista, se migra sola la primera vez).
+const STORE = "boda-mesas-v2";
+const params = new URLSearchParams(location.search);
+const preview = params.has("csv");   // ?csv=archivo.csv : muestra esa distribución sin tocar lo guardado
+let seatOf = preview ? {} : Comun.loadStore(STORE, "boda-mesas", GUESTS_V1, resolve, k => !!byKey[k]);   // personKey -> seatId
+Object.keys(seatOf).forEach(k => { if (!seatById[seatOf[k]]) delete seatOf[k]; });
+{ const used = {}; Object.keys(seatOf).forEach(k => { if (used[seatOf[k]]) delete seatOf[k]; else used[seatOf[k]] = 1; }); }
 const occ = () => { const m = {}; Object.entries(seatOf).forEach(([k, s]) => m[s] = k); return m; };
-const save = () => localStorage.setItem(STORE, JSON.stringify(seatOf));
+const save = () => { if (!preview) localStorage.setItem(STORE, JSON.stringify(seatOf)); };
 let selPeople = [];   // keys seleccionados (1 persona o un grupo)
 let curTable = null;
 const $ = id => document.getElementById(id);
@@ -295,7 +325,7 @@ function drawTree() {
   const kt = el("text", { x: k.x, y: k.y + 70, class: "sefn", fill: PILLARS["0"].color }, treeG); kt.textContent = "Kéter · Corona";
   tipOn(kt, "Kéter — " + SEF.keter.desc);
   SEFIROT.filter(s => s.id !== "keter").forEach(s => {
-    const p = sefPos(s), col = PILLARS[String(s.c)].color, g = el("g", {}, treeG);
+    const p = sefPos(s), col = PILLARS[String(s.c)].color, g = el("g", { class: s.c ? "sefnode side" : "sefnode" }, treeG);
     el("circle", { cx: p.x, cy: p.y, r: 20, class: "sefc" + (s.hidden ? " hidden" : ""), stroke: col }, g);
     el("text", { x: p.x, y: p.y - 3, class: "sefn", fill: col }, g).textContent = s.name;
     el("text", { x: p.x, y: p.y + 8, class: "sefs" }, g).textContent = s.sub.split(" · ")[0];
@@ -473,23 +503,55 @@ function parseCSV(t) {
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows;
 }
-$("imp").onchange = async e => {
-  const file = e.target.files[0]; if (!file) return; e.target.value = "";
-  const rows = parseCSV(await file.text()); const head = rows.shift().map(h => h.trim());
-  const ci = n => head.indexOf(n), ns = {}; let miss = 0;
+// CSV de mesas -> {personKey: seatId}. Reconoce nombres anteriores (nombres_alias.json) y sin acentos.
+function seatsFromCSV(text) {
+  const rows = parseCSV(text); const head = rows.shift().map(h => h.trim());
+  const ci = n => head.indexOf(n), ns = {}, taken = {}, miss = [];
   rows.forEach(r => {
     const mesa = (r[ci("Mesa")] || "").trim(), sitio = (r[ci("Sitio")] || "").trim(), name = (r[ci("Nombre")] || "").trim(), grupo = (r[ci("Grupo")] || "").trim();
     if (!mesa || !name) return;
-    const sid = (mesa === "Novios" ? "N" : mesa) + "-" + sitio, p = people.find(x => x.name === name && x.grupo === grupo) || people.find(x => x.name === name);
-    if (p && seatById[sid]) ns[p.key] = sid; else miss++;
+    const sid = (mesa === "Novios" ? "N" : mesa) + "-" + sitio, p = findPerson(name, grupo);
+    if (p && seatById[sid] && !(p.key in ns) && !taken[sid]) { ns[p.key] = sid; taken[sid] = 1; } else miss.push(name);
   });
-  if (!confirm(`Se cargarán ${Object.keys(ns).length} sitios del CSV y reemplazarán la distribución actual.` + (miss ? ` (${miss} filas no coincidieron)` : "") + " ¿Continuar?")) return;
+  return { ns, miss };
+}
+$("imp").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return; e.target.value = "";
+  const { ns, miss } = seatsFromCSV(await file.text());
+  if (!confirm(`Se cargarán ${Object.keys(ns).length} sitios del CSV y reemplazarán la distribución actual.` + (miss.length ? ` (${miss.length} filas no coincidieron: ${miss.join(", ")})` : "") + " ¿Continuar?")) return;
   seatOf = ns; save(); selPeople = []; render();
 };
 
+// ---------- Impresión / PDF ----------
+function buildPrint() {
+  const o = occ(), sefTxt = t => $("showTree").checked && t.sef ? ` · <b style="color:${t.pillar.color}">${t.sef.name}</b>` : "";
+  let html = `<h1>Mesas — boda Ale y Juan</h1><div class="psub">${Object.keys(seatOf).length} de ${people.length} invitados con sitio</div><div class="pgrid">`;
+  const order = TABLES.slice().sort((a, b) => (a.id === "N") - (b.id === "N") || (+a.id) - (+b.id));
+  order.forEach(t => {
+    const used = t.seats.filter(s => o[s.id]);
+    html += `<div class="pcard"><h3>${tableLabel(t)}${sefTxt(t)} <span>${used.length}/${t.seats.length}</span></h3><ol>`;
+    t.seats.forEach(s => { const k = o[s.id]; html += k ? `<li value="${s.n}">${esc(byKey[k].name)}</li>` : ""; });
+    html += `</ol></div>`;
+  });
+  html += `</div>`;
+  const free = people.filter(p => !seatOf[p.key]);
+  if (free.length) html += `<div class="pcard pfree"><h3>Sin sitio (${free.length})</h3><div>${free.map(p => esc(p.name) + ` <i>(${esc(p.grupo)})</i>`).join(" · ")}</div></div>`;
+  $("printlist").innerHTML = html;
+}
+$("print").onclick = () => { buildPrint(); window.print(); };
+window.addEventListener("beforeprint", buildPrint);
+
 drawStatic();
 drawTree();
-render();
+if (preview) {
+  fetch(params.get("csv")).then(r => r.text()).then(t => {
+    const { ns, miss } = seatsFromCSV(t); seatOf = ns;
+    if (params.has("print")) { $("showNames").checked = true; document.body.classList.add("printmode"); }
+    render(); buildPrint();
+    if (miss.length) console.warn("Sin coincidencia:", miss);
+    document.body.dataset.ready = "1";
+  });
+} else render();
 }
 </script>
 </body>

@@ -104,6 +104,7 @@
     <div class="err" id="loginErr"></div>
   </form>
 </div>
+<script src="comun.js"></script>
 <script src="datos_cartas.js"></script>
 <script>
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -123,23 +124,26 @@ if (window.ENC) {
   document.getElementById("loginForm").onsubmit = async e => {
     e.preventDefault();
     const err = document.getElementById("loginErr"); err.textContent = "Abriendo…";
-    try { const d = await decrypt(window.ENC, document.getElementById("pw").value); login.remove(); start(d.guests, d.cards); }
+    try { const d = await decrypt(window.ENC, document.getElementById("pw").value); login.remove(); start(d.guests, d.cards, d.alias, d.v1); }
     catch { err.textContent = "Contraseña incorrecta"; }
   };
 } else {
-  start(window.GUESTS, window.CARDS);
+  start(window.GUESTS, window.CARDS, window.ALIAS, window.GUESTS_V1);
 }
 
-function start(GUESTS, CARDS) {
+function start(GUESTS, CARDS, ALIAS, GUESTS_V1) {
 const NICE = { "El Catrin":"El Catrín","El Arbol":"El Árbol","El Melon":"El Melón","El Bandolon":"El Bandolón","El Pajaro":"El Pájaro","El Corazon":"El Corazón","La Sandia":"La Sandía","El Camaron":"El Camarón","El Musico":"El Músico","La Arana":"La Araña","El Alacran":"El Alacrán" };
 const cards = CARDS.map(c => ({ ...c, src: c.img || "cards/" + c.file, label: c.n + " " + (NICE[c.name] || c.name) }));
 const byId = Object.fromEntries(cards.map(c => [c.id, c]));
-const people = [];
-GUESTS.forEach((g, gi) => g.personas.forEach((name, si) => people.push({ key: gi + "-" + si, gi, si, name, grupo: g.grupo })));
-const STORE = "loteria-boda-bases", STORE_MOD = "loteria-boda-mods", STORE_SKIP = "loteria-boda-saltar";
-let pick = JSON.parse(localStorage.getItem(STORE) || "{}");
-let mods = JSON.parse(localStorage.getItem(STORE_MOD) || "{}");
-let skip = JSON.parse(localStorage.getItem(STORE_SKIP) || "{}");
+const people = Comun.buildPeople(GUESTS);
+const keyOf = {}; people.forEach(p => keyOf[p.gi + "-" + p.si] = p.key);
+const resolve = Comun.makeResolver(ALIAS), findPerson = Comun.finder(people, resolve);
+const validKey = k => people.some(p => p.key === k);
+// v2: guardado por nombre. Las versiones anteriores (por posición) se migran solas la primera vez.
+const STORE = "loteria-v2-bases", STORE_MOD = "loteria-v2-mods", STORE_SKIP = "loteria-v2-saltar";
+let pick = Comun.loadStore(STORE, "loteria-boda-bases", GUESTS_V1, resolve, validKey);
+let mods = Comun.loadStore(STORE_MOD, "loteria-boda-mods", GUESTS_V1, resolve, validKey);
+let skip = Comun.loadStore(STORE_SKIP, "loteria-boda-saltar", GUESTS_V1, resolve, validKey);
 let cur = 0;
 const $ = id => document.getElementById(id);
 const save = () => { localStorage.setItem(STORE, JSON.stringify(pick)); localStorage.setItem(STORE_MOD, JSON.stringify(mods)); localStorage.setItem(STORE_SKIP, JSON.stringify(skip)); };
@@ -207,7 +211,7 @@ $("exp").onclick = () => {
   const lines = [head.map(csvCell).join(",")];
   GUESTS.forEach((g, gi) => {
     const row = [g.grupo];
-    for (let si = 0; si < 5; si++) { const k = gi + "-" + si; row.push(g.personas[si] || "", pick[k] || "", (mods[k] || "").trim()); }
+    for (let si = 0; si < 5; si++) { const k = keyOf[gi + "-" + si]; row.push(g.personas[si] || "", (k && pick[k]) || "", ((k && mods[k]) || "").trim()); }
     lines.push(row.map(csvCell).join(","));
   });
   const blob = new Blob(["﻿" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
@@ -233,12 +237,12 @@ $("imp").onchange = async e => {
   const rows = parseCSV(await file.text()); const head = rows.shift();
   const col = name => head.indexOf(name), cell = (r, name) => col(name) < 0 ? "" : (r[col(name)] || "").trim();
   const np = {}, nm = {};
-  rows.forEach((r, ri) => {
+  rows.forEach(r => {
     const gname = (r[0] || "").trim();
-    const gi = GUESTS[ri] && GUESTS[ri].grupo === gname ? ri : GUESTS.findIndex(g => g.grupo === gname); if (gi < 0) return;
     for (let si = 1; si <= 5; si++) {
-      const s2 = GUESTS[gi].personas.indexOf(cell(r, "Carta" + si)); if (s2 < 0) continue;
-      const base = cell(r, "Base" + si), mod = cell(r, "Mod" + si), k = gi + "-" + s2;
+      const name = cell(r, "Carta" + si); if (!name) continue;
+      const p = findPerson(name, gname); if (!p) continue;
+      const base = cell(r, "Base" + si), mod = cell(r, "Mod" + si), k = p.key;
       if (base && byId[base]) np[k] = base;
       if (mod) nm[k] = mod;
     }
