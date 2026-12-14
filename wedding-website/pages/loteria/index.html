@@ -165,24 +165,30 @@ if (window.ENC) {
 function start(GUESTS, ALIAS, GUESTS_V1) {
 // ---------- Layout (coordenadas tomadas del plano "LAYEDIT A Y J.pdf") ----------
 // tipo: "round" (10), "rect" (10, vertical), "recth" (10, horizontal), "square" (12, rombo), "novios"
+// Numeración v3: la mesa 1 es la de los novios y las demás se recorren un número. La antigua mesa 14 se
+// quitó; la antigua 13 (ahora 14) quedó vertical, simétrica a la 7; la antigua 12 (ahora 13) bajó un poco.
 const TABLES = [
-  { id: "1",  type: "square", x: 464,  y: 614 },
-  { id: "2",  type: "rect",   x: 532,  y: 500 },
-  { id: "3",  type: "round",  x: 522,  y: 355 },
-  { id: "4",  type: "rect",   x: 520,  y: 230 },
-  { id: "5",  type: "round",  x: 408,  y: 232 },
-  { id: "6",  type: "rect",   x: 406,  y: 362 },
-  { id: "7",  type: "square", x: 414,  y: 497 },
-  { id: "8",  type: "square", x: 957,  y: 608 },
-  { id: "9",  type: "rect",   x: 897,  y: 490 },
-  { id: "10", type: "round",  x: 897,  y: 350 },
-  { id: "11", type: "rect",   x: 897,  y: 228 },
-  { id: "12", type: "square", x: 1000, y: 165 },
-  { id: "13", type: "recth",  x: 1022, y: 280 },
-  { id: "14", type: "square", x: 1015, y: 398 },
+  { id: "1",  type: "novios", x: 710,  y: 712 },
+  { id: "2",  type: "square", x: 464,  y: 614 },
+  { id: "3",  type: "rect",   x: 532,  y: 500 },
+  { id: "4",  type: "round",  x: 522,  y: 355 },
+  { id: "5",  type: "rect",   x: 520,  y: 230 },
+  { id: "6",  type: "round",  x: 408,  y: 232 },
+  { id: "7",  type: "rect",   x: 406,  y: 362 },
+  { id: "8",  type: "square", x: 414,  y: 497 },
+  { id: "9",  type: "square", x: 957,  y: 608 },
+  { id: "10", type: "rect",   x: 897,  y: 490 },
+  { id: "11", type: "round",  x: 897,  y: 350 },
+  { id: "12", type: "rect",   x: 897,  y: 228 },
+  { id: "13", type: "square", x: 1000, y: 195 },
+  { id: "14", type: "rect",   x: 1014, y: 362 },
   { id: "15", type: "round",  x: 1037, y: 512 },
-  { id: "N",  type: "novios", x: 710,  y: 712 },
 ];
+// Sitio con la numeración anterior ("N-2", "13-4", ...) -> numeración actual (null si la mesa ya no existe)
+function oldSeatId(sid) {
+  const [m, n] = String(sid).split("-"); if (m === "N") return "1-" + n;
+  const k = +m; return k >= 1 && k <= 13 ? (k + 1) + "-" + n : k === 15 ? "15-" + n : null;
+}
 const SR = 8; // radio de cada silla
 function seatsFor(t) {
   const pts = [];
@@ -212,7 +218,7 @@ function rotate(pts, a) { const c = Math.cos(a), s = Math.sin(a); return pts.map
 const seats = []; // {id, t, n, x, y}
 TABLES.forEach(t => { t.seats = seatsFor(t).map(([dx, dy], i) => { const s = { id: t.id + "-" + (i + 1), t, n: i + 1, x: t.x + dx, y: t.y + dy }; seats.push(s); return s; }); });
 const seatById = Object.fromEntries(seats.map(s => [s.id, s]));
-const tableLabel = t => t.id === "N" ? "Mesa de novios" : "Mesa " + t.id;
+const tableLabel = t => "Mesa " + t.id + (t.type === "novios" ? " · Novios" : "");
 
 // ---------- Árbol de la Vida ----------
 // Los novios son el lugar de lo divino: Kéter (la Corona) está en la mesa de novios y el árbol crece
@@ -269,7 +275,7 @@ function assignTree() {
   });
 }
 assignTree();
-const seatLabel = s => (s.t.id === "N" ? "Novios" : "M" + s.t.id) + "·" + s.n;
+const seatLabel = s => "M" + s.t.id + "·" + s.n;
 
 // ---------- Invitados ----------
 const people = Comun.buildPeople(GUESTS);
@@ -278,10 +284,16 @@ const resolve = Comun.makeResolver(ALIAS), findPerson = Comun.finder(people, res
 
 // ---------- Estado ----------
 // v2: guardado por nombre (la versión anterior, por posición en la lista, se migra sola la primera vez).
-const STORE = "boda-mesas-v2";
+// v3: numeración nueva de mesas (la v2 se convierte sola; quien estaba en la antigua mesa 14 queda sin sitio).
+const STORE = "boda-mesas-v3";
 const params = new URLSearchParams(location.search);
 const preview = params.has("csv");   // ?csv=archivo.csv : muestra esa distribución sin tocar lo guardado
-let seatOf = preview ? {} : Comun.loadStore(STORE, "boda-mesas", GUESTS_V1, resolve, k => !!byKey[k]);   // personKey -> seatId
+if (!preview && !localStorage.getItem(STORE)) {
+  const v2 = Comun.loadStore("boda-mesas-v2", "boda-mesas", GUESTS_V1, resolve, () => true), v3 = {};
+  Object.entries(v2).forEach(([k, sid]) => { const nid = oldSeatId(sid); if (nid) v3[k] = nid; });
+  localStorage.setItem(STORE, JSON.stringify(v3));
+}
+let seatOf = preview ? {} : Comun.loadStore(STORE, null, null, resolve, k => !!byKey[k]);   // personKey -> seatId
 Object.keys(seatOf).forEach(k => { if (!seatById[seatOf[k]]) delete seatOf[k]; });
 { const used = {}; Object.keys(seatOf).forEach(k => { if (used[seatOf[k]]) delete seatOf[k]; else used[seatOf[k]] = 1; }); }
 const occ = () => { const m = {}; Object.entries(seatOf).forEach(([k, s]) => m[s] = k); return m; };
@@ -351,7 +363,7 @@ function drawMap() {
       shape.onmouseleave = hideTip;
     }
     const tree = $("showTree").checked;
-    el("text", { x: t.x, y: t.y - (tree ? 12 : 6), class: "tnum" }, dyn).textContent = t.id === "N" ? "Novios" : t.id;
+    el("text", { x: t.x, y: t.y - (tree ? 12 : 6), class: "tnum" }, dyn).textContent = t.type === "novios" ? t.id + " · Novios" : t.id;
     if (tree && t.sef) el("text", { x: t.x, y: t.y + 3, class: "tsef", fill: t.pillar.color }, dyn).textContent = t.sef.name;
     el("text", { x: t.x, y: t.y + (tree ? 16 : 10), class: "tcnt" }, dyn).textContent = used + "/" + t.seats.length;
     t.seats.forEach(s => {
@@ -484,7 +496,7 @@ const csvCell = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
 $("exp").onclick = () => {
   const lines = [["Mesa", "Sitio", "Nombre", "Grupo", "Pilar", "Sefira"].map(csvCell).join(",")];
   const o = occ();
-  TABLES.forEach(t => t.seats.forEach(s => { const k = o[s.id]; lines.push([t.id === "N" ? "Novios" : t.id, s.n, k ? byKey[k].name : "", k ? byKey[k].grupo : "", t.pillar.name, t.sef.name].map(csvCell).join(",")); }));
+  TABLES.forEach(t => t.seats.forEach(s => { const k = o[s.id]; lines.push([t.id, s.n, k ? byKey[k].name : "", k ? byKey[k].grupo : "", t.pillar.name, t.sef.name].map(csvCell).join(",")); }));
   people.filter(p => !seatOf[p.key]).forEach(p => lines.push(["", "", p.name, p.grupo, "", ""].map(csvCell).join(",")));
   const blob = new Blob(["﻿" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mesas.csv"; a.click();
@@ -507,10 +519,12 @@ function parseCSV(t) {
 function seatsFromCSV(text) {
   const rows = parseCSV(text); const head = rows.shift().map(h => h.trim());
   const ci = n => head.indexOf(n), ns = {}, taken = {}, miss = [];
+  // Un CSV con la numeración anterior tiene la mesa "Novios"; sus sitios se pasan a la numeración actual.
+  const old = rows.some(r => (r[ci("Mesa")] || "").trim() === "Novios");
   rows.forEach(r => {
     const mesa = (r[ci("Mesa")] || "").trim(), sitio = (r[ci("Sitio")] || "").trim(), name = (r[ci("Nombre")] || "").trim(), grupo = (r[ci("Grupo")] || "").trim();
     if (!mesa || !name) return;
-    const sid = (mesa === "Novios" ? "N" : mesa) + "-" + sitio, p = findPerson(name, grupo);
+    const sid = old ? oldSeatId((mesa === "Novios" ? "N" : mesa) + "-" + sitio) : mesa + "-" + sitio, p = findPerson(name, grupo);
     if (p && seatById[sid] && !(p.key in ns) && !taken[sid]) { ns[p.key] = sid; taken[sid] = 1; } else miss.push(name);
   });
   return { ns, miss };
@@ -526,7 +540,7 @@ $("imp").onchange = async e => {
 function buildPrint() {
   const o = occ(), sefTxt = t => $("showTree").checked && t.sef ? ` · <b style="color:${t.pillar.color}">${t.sef.name}</b>` : "";
   let html = `<h1>Mesas — boda Ale y Juan</h1><div class="psub">${Object.keys(seatOf).length} de ${people.length} invitados con sitio</div><div class="pgrid">`;
-  const order = TABLES.slice().sort((a, b) => (a.id === "N") - (b.id === "N") || (+a.id) - (+b.id));
+  const order = TABLES.slice().sort((a, b) => (+a.id) - (+b.id));
   order.forEach(t => {
     const used = t.seats.filter(s => o[s.id]);
     html += `<div class="pcard"><h3>${tableLabel(t)}${sefTxt(t)} <span>${used.length}/${t.seats.length}</span></h3><ol>`;
