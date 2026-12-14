@@ -4,106 +4,137 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Elegir cartas por invitado</title>
+<title>Mesas de la boda</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; background: #f6f1e7; color: #2b2118; height: 100vh; display: flex; flex-direction: column; }
-  header { display: flex; align-items: center; gap: 16px; padding: 10px 18px; background: #8c1c13; color: #fff; }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: #8c1c13; color: #fff; flex-wrap: wrap; }
   header h1 { font-size: 18px; margin: 0; flex: 1; }
-  header .prog { font-size: 14px; opacity: .9; }
+  header .prog { font-size: 14px; opacity: .92; }
   button, label.btn { font: inherit; font-size: 14px; border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; background: #fff; color: #8c1c13; }
   button:hover, label.btn:hover { background: #f3d9b1; }
   main { flex: 1; display: flex; min-height: 0; }
-  aside { width: 300px; overflow-y: auto; background: #fffaf0; border-right: 1px solid #e2d6c2; padding: 8px 0; }
-  aside .filter { padding: 4px 14px 8px; font-size: 13px; }
-  .grp { padding: 6px 14px 2px; font-size: 12px; font-weight: 600; color: #8a7560; text-transform: uppercase; letter-spacing: .03em; }
-  .p { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 22px; cursor: pointer; font-size: 14px; }
+  aside { width: 290px; flex: none; display: flex; flex-direction: column; background: #fffaf0; border-right: 1px solid #e2d6c2; }
+  .tools { padding: 10px 12px 6px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; border-bottom: 1px solid #eee2cf; }
+  .tools input[type=search] { font: inherit; font-size: 14px; padding: 6px 9px; border: 1px solid #c4b29a; border-radius: 6px; }
+  #list { flex: 1; overflow-y: auto; padding-bottom: 12px; }
+  .grp { display: flex; align-items: center; gap: 6px; padding: 8px 12px 3px; font-size: 12px; font-weight: 600; color: #8a7560; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; }
+  .grp:hover { color: #8c1c13; }
+  .grp.sel { color: #8c1c13; text-decoration: underline; }
+  .p { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 20px; cursor: pointer; font-size: 14px; }
   .p:hover { background: #f3e7d3; }
   .p.sel { background: #8c1c13; color: #fff; }
-  .p img { width: 22px; height: 35px; object-fit: cover; border-radius: 2px; }
-  .p .dot { width: 22px; height: 35px; border: 1px dashed #c4b29a; border-radius: 2px; flex: none; }
   .p .nm { flex: 1; }
-  section { flex: 1; overflow-y: auto; padding: 16px 22px; }
-  .cur { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; flex-wrap: wrap; }
-  .cur .who { font-size: 26px; font-weight: 700; }
-  .cur .gname { font-size: 14px; color: #8a7560; }
-  .cur .chosen { font-size: 15px; }
-  .cur .nav { margin-left: auto; display: flex; gap: 6px; }
-  .cur .nav button { background: #8c1c13; color: #fff; }
-  .cur .nav button:hover { background: #a8281d; }
-  .mates { font-size: 13px; color: #6b5844; margin-bottom: 10px; }
-  .modrow { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
-  .modrow label { font-size: 13px; font-weight: 600; color: #6b5844; }
-  .modrow textarea { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #c4b29a; border-radius: 6px; resize: vertical; min-height: 52px; background: #fff; }
-  .cur .nav button.ghost { background: #fff; color: #8c1c13; border: 1px solid #8c1c13; }
-  .cur .nav button.ghost:hover { background: #f3d9b1; }
-  .p.skip .nm { color: #a8957f; font-style: italic; }
-  .p.sel.skip .nm { color: #f3d9b1; }
-  .p .tag { font-size: 11px; opacity: .75; }
-  .p .skipdot { width: 22px; height: 35px; border-radius: 2px; flex: none; background: repeating-linear-gradient(45deg, #e6dccb 0 4px, #f6f1e7 4px 8px); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
-  .card { position: relative; cursor: pointer; border-radius: 6px; overflow: hidden; background: #fff; border: 3px solid transparent; box-shadow: 0 1px 3px rgba(0,0,0,.15); transition: transform .08s; }
-  .card:hover { transform: translateY(-2px); border-color: #e0a84b; }
-  .card.on { border-color: #8c1c13; }
-  .card img { width: 100%; aspect-ratio: 5/8; object-fit: cover; display: block; }
-  .card .lbl { font-size: 12px; padding: 3px 5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .cnt { position: absolute; top: 4px; right: 4px; background: rgba(43,33,24,.82); color: #fff; font-size: 11px; border-radius: 10px; padding: 1px 7px; }
-  .card .cnt.zero { display: none; }
-  .hint { font-size: 12px; color: #8a7560; margin-top: 14px; }
+  .p .seat { font-size: 11px; padding: 1px 6px; border-radius: 9px; background: #e7dcc9; color: #5c4a37; white-space: nowrap; }
+  .p.sel .seat { background: rgba(255,255,255,.25); color: #fff; }
+  .p.seated .nm { color: #8a7560; }
+  .p.sel.seated .nm { color: #fff; }
+  #mapwrap { flex: 1; min-width: 0; overflow: auto; padding: 10px; display: flex; align-items: flex-start; justify-content: center; }
+  svg { width: 100%; max-width: 1100px; height: auto; user-select: none; }
+  .room { fill: #fff; stroke: #2b2118; stroke-width: 1.5; }
+  .fixed { fill: #faf6ee; stroke: #6b5844; stroke-width: 1; }
+  .fixedtxt { font-size: 12px; fill: #6b5844; text-anchor: middle; }
+  .tbl { fill: #fdf8ef; stroke: #6b5844; stroke-width: 1.2; cursor: pointer; }
+  .tbl.full { fill: #e9d4a6; }
+  .tbl.part { fill: #f6ead2; }
+  .tbl.cur { stroke: #8c1c13; stroke-width: 3; }
+  .tnum { font-size: 15px; font-weight: 700; fill: #2b2118; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .tcnt { font-size: 10px; fill: #6b5844; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .st { fill: #fff; stroke: #8a7560; stroke-width: 1.2; cursor: pointer; }
+  .st:hover { stroke: #8c1c13; stroke-width: 2.5; }
+  .st.occ { fill: #8c1c13; stroke: #5e120c; }
+  .st.mine { fill: #e0a84b; stroke: #8c1c13; stroke-width: 2.5; }
+  .st.target { fill: #fbe3b8; }
+  .pillartxt { font-size: 13px; font-weight: 700; text-anchor: middle; opacity: .8; }
+  .path { stroke: #a8780a; stroke-width: 3; opacity: .22; }
+  .sefc { fill: #fff; stroke-width: 2; opacity: .85; }
+  .sefc.hidden { stroke-dasharray: 3 3; opacity: .6; }
+  #tip.wide { white-space: normal; max-width: 300px; line-height: 1.4; font-size: 12.5px; }
+  .keter { fill: #a8780a; fill-opacity: .06; stroke: #a8780a; stroke-width: 2.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+  .sefn { font-size: 10px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  .sefs { font-size: 7.5px; fill: #6b5844; text-anchor: middle; dominant-baseline: central; }
+  .tsef { font-size: 10px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  #panel .pil { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .slbl { font-size: 11px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 3px; fill: #2b2118; pointer-events: none; dominant-baseline: central; }
+  #panel { max-height: 48%; overflow-y: auto; padding: 10px 12px; font-size: 14px; border-bottom: 1px solid #e2d6c2; background: #fff; flex: none; }
+  #panel:empty { display: none; }
+  #mapwrap svg { max-height: calc(100vh - 80px); }
+  #panel h2 { margin: 0 0 4px; font-size: 18px; color: #8c1c13; }
+  #panel .sub { font-size: 12px; color: #8a7560; margin-bottom: 10px; }
+  #panel ol { margin: 0; padding-left: 22px; }
+  #panel li { padding: 2px 0; }
+  #panel li .x { margin-left: 6px; cursor: pointer; color: #b3261e; font-size: 12px; }
+  #panel li.empty { color: #b9a78f; }
+  #panel .help { font-size: 12.5px; color: #6b5844; line-height: 1.45; }
+  #panel .help b { color: #2b2118; }
+  #panel .selinfo { background: #f3e7d3; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
+  #panel .selinfo button { margin-top: 6px; background: #8c1c13; color: #fff; font-size: 13px; padding: 5px 10px; }
+  #tip { position: fixed; pointer-events: none; background: rgba(43,33,24,.92); color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 5px; display: none; z-index: 5; white-space: nowrap; }
+  #printlist { display: none; }
+  #printlist h1 { font-size: 20px; margin: 0 0 2px; color: #8c1c13; }
+  #printlist .psub { font-size: 11px; color: #6b5844; margin-bottom: 8px; }
+  #printlist .pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  #printlist .pcard { border: 1px solid #c4b29a; border-radius: 6px; padding: 6px 8px; break-inside: avoid; font-size: 10.5px; }
+  #printlist .pcard h3 { margin: 0 0 3px; font-size: 12.5px; color: #2b2118; }
+  #printlist .pcard h3 span { float: right; font-weight: 400; color: #8a7560; font-size: 10px; }
+  #printlist ol { margin: 0; padding-left: 20px; }
+  #printlist li { line-height: 1.35; }
+  #printlist .pfree { margin-top: 8px; }
+  #printlist .pfree i { color: #8a7560; }
+  @page { size: A4 landscape; margin: 9mm; }
+  @media print {
+    body { height: auto; display: block; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    header, aside, #tip, #login { display: none !important; }
+    main { display: block; }
+    #mapwrap { display: block; padding: 0; overflow: visible; break-after: page; text-align: center; }
+    #mapwrap svg { width: auto; max-width: 100%; height: 186mm; max-height: none; }
+    .st.target { fill: #fff; }
+    .sefnode.side { display: none; }
+    .path { opacity: .14; }
+    #printlist { display: block; }
+  }
   #login { position: fixed; inset: 0; background: #f6f1e7; display: flex; align-items: center; justify-content: center; z-index: 10; }
   #login[hidden] { display: none; }
   #login form { background: #fff; padding: 28px 30px; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 12px; width: 300px; }
   #login h2 { margin: 0; font-size: 20px; color: #8c1c13; }
   #login input { font: inherit; padding: 8px 10px; border: 1px solid #c4b29a; border-radius: 6px; }
   #login button { background: #8c1c13; color: #fff; }
-  #login button:hover { background: #a8281d; }
   #login .err { color: #b3261e; font-size: 13px; min-height: 1em; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Lotería — carta base por invitado</h1>
+  <h1>Mesas — asignar sitios</h1>
   <span class="prog" id="prog"></span>
+  <label class="btn"><input type="checkbox" id="showTree" checked> Árbol de la vida</label>
+  <label class="btn" title="Intercambia los pilares de Misericordia y Rigor entre izquierda y derecha"><input type="checkbox" id="flipTree"> Invertir pilares</label>
+  <label class="btn"><input type="checkbox" id="showNames"> Nombres en el plano</label>
   <label class="btn">Cargar CSV<input type="file" id="imp" accept=".csv" hidden></label>
   <button id="exp">Descargar CSV</button>
+  <button id="print">Imprimir / PDF</button>
 </header>
 <main>
   <aside>
-    <div class="filter"><label><input type="checkbox" id="onlyEmpty"> Solo pendientes (sin carta y sin saltar)</label></div>
+    <div id="panel"></div>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Buscar invitado o grupo…">
+      <label><input type="checkbox" id="onlyFree"> Solo sin sitio</label>
+    </div>
     <div id="list"></div>
   </aside>
-  <section>
-    <div class="cur">
-      <div>
-        <div class="who" id="who"></div>
-        <div class="gname" id="gname"></div>
-      </div>
-      <div class="chosen" id="chosen"></div>
-      <div class="nav">
-        <button id="skip" class="ghost">Saltar</button>
-        <button id="clear" class="ghost">Quitar carta</button>
-        <button id="prev">← Anterior</button>
-        <button id="next">Siguiente →</button>
-      </div>
-    </div>
-    <div class="mates" id="mates"></div>
-    <div class="modrow">
-      <label for="mod">Modificación a la carta (opcional)</label>
-      <textarea id="mod" rows="2" placeholder="Ej.: que el catrín lleve lentes y barba. Déjalo en blanco si no quieres ninguna modificación."></textarea>
-    </div>
-    <div class="grid" id="grid"></div>
-    <div class="hint">Clic en una carta para asignarla y pasar al siguiente invitado pendiente. "Saltar" deja al invitado para que lo elija la otra persona. El número en la esquina de cada carta indica cuántos invitados ya la tienen. Todo se guarda automáticamente en este navegador; usa "Descargar CSV" para obtener nombres_cartas.csv. "Cargar CSV" combina un CSV con lo que ya tienes.</div>
-  </section>
+  <div id="mapwrap"><svg id="map" viewBox="290 20 850 830"></svg></div>
 </main>
+<div id="tip"></div>
 <div id="login" hidden>
   <form id="loginForm">
-    <h2>Lotería de la boda</h2>
+    <h2>Mesas de la boda</h2>
     <label for="pw">Contraseña</label>
     <input type="password" id="pw" autocomplete="current-password" autofocus>
     <button type="submit">Entrar</button>
     <div class="err" id="loginErr"></div>
   </form>
 </div>
+<div id="printlist"></div>
 <script src="comun.js"></script>
 <script src="datos_cartas.js"></script>
 <script>
@@ -124,100 +155,340 @@ if (window.ENC) {
   document.getElementById("loginForm").onsubmit = async e => {
     e.preventDefault();
     const err = document.getElementById("loginErr"); err.textContent = "Abriendo…";
-    try { const d = await decrypt(window.ENC, document.getElementById("pw").value); login.remove(); start(d.guests, d.cards, d.alias, d.v1); }
+    try { const d = await decrypt(window.ENC, document.getElementById("pw").value); login.remove(); start(d.guests, d.alias, d.v1); }
     catch { err.textContent = "Contraseña incorrecta"; }
   };
 } else {
-  start(window.GUESTS, window.CARDS, window.ALIAS, window.GUESTS_V1);
+  start(window.GUESTS, window.ALIAS, window.GUESTS_V1);
 }
 
-function start(GUESTS, CARDS, ALIAS, GUESTS_V1) {
-const NICE = { "El Catrin":"El Catrín","El Arbol":"El Árbol","El Melon":"El Melón","El Bandolon":"El Bandolón","El Pajaro":"El Pájaro","El Corazon":"El Corazón","La Sandia":"La Sandía","El Camaron":"El Camarón","El Musico":"El Músico","La Arana":"La Araña","El Alacran":"El Alacrán" };
-const cards = CARDS.map(c => ({ ...c, src: c.img || "cards/" + c.file, label: c.n + " " + (NICE[c.name] || c.name) }));
-const byId = Object.fromEntries(cards.map(c => [c.id, c]));
+function start(GUESTS, ALIAS, GUESTS_V1) {
+// ---------- Layout (coordenadas tomadas del plano "LAYEDIT A Y J.pdf") ----------
+// tipo: "round" (10), "rect" (10, vertical), "recth" (10, horizontal), "square" (12, rombo), "novios"
+const TABLES = [
+  { id: "1",  type: "square", x: 464,  y: 614 },
+  { id: "2",  type: "rect",   x: 532,  y: 500 },
+  { id: "3",  type: "round",  x: 522,  y: 355 },
+  { id: "4",  type: "rect",   x: 520,  y: 230 },
+  { id: "5",  type: "round",  x: 408,  y: 232 },
+  { id: "6",  type: "rect",   x: 406,  y: 362 },
+  { id: "7",  type: "square", x: 414,  y: 497 },
+  { id: "8",  type: "square", x: 957,  y: 608 },
+  { id: "9",  type: "rect",   x: 897,  y: 490 },
+  { id: "10", type: "round",  x: 897,  y: 350 },
+  { id: "11", type: "rect",   x: 897,  y: 228 },
+  { id: "12", type: "square", x: 1000, y: 165 },
+  { id: "13", type: "recth",  x: 1022, y: 280 },
+  { id: "14", type: "square", x: 1015, y: 398 },
+  { id: "15", type: "round",  x: 1037, y: 512 },
+  { id: "N",  type: "novios", x: 710,  y: 712 },
+];
+const SR = 8; // radio de cada silla
+function seatsFor(t) {
+  const pts = [];
+  if (t.type === "round") {
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 10; pts.push([44 * Math.cos(a), 44 * Math.sin(a)]); }
+  } else if (t.type === "rect" || t.type === "recth") {
+    const side = [-36, -12, 12, 36];
+    pts.push([0, -62]);
+    side.forEach(y => pts.push([38, y]));
+    pts.push([0, 62]);
+    side.slice().reverse().forEach(y => pts.push([-38, y]));
+    if (t.type === "recth") return rotate(pts, Math.PI / 2);
+  } else if (t.type === "square") {
+    const off = [-22, 0, 22], d = 46, raw = [];
+    off.forEach(o => raw.push([o, -d]));
+    off.forEach(o => raw.push([d, o]));
+    off.slice().reverse().forEach(o => raw.push([o, d]));
+    off.slice().reverse().forEach(o => raw.push([-d, o]));
+    return rotate(raw, Math.PI / 4);
+  } else if (t.type === "novios") {
+    [-40, -14, 14, 40].forEach(x => pts.push([x, -38]));
+  }
+  return pts;
+}
+function rotate(pts, a) { const c = Math.cos(a), s = Math.sin(a); return pts.map(([x, y]) => [x * c - y * s, x * s + y * c]); }
+
+const seats = []; // {id, t, n, x, y}
+TABLES.forEach(t => { t.seats = seatsFor(t).map(([dx, dy], i) => { const s = { id: t.id + "-" + (i + 1), t, n: i + 1, x: t.x + dx, y: t.y + dy }; seats.push(s); return s; }); });
+const seatById = Object.fromEntries(seats.map(s => [s.id, s]));
+const tableLabel = t => t.id === "N" ? "Mesa de novios" : "Mesa " + t.id;
+
+// ---------- Árbol de la Vida ----------
+// Los novios son el lugar de lo divino: Kéter (la Corona) está en la mesa de novios y el árbol crece
+// desde ahí hacia el salón, hasta Maljut (el Reino, el mundo manifestado) en el estrado del DJ.
+// Las sefirot laterales se alinean con las tres filas de mesas de cada lado.
+const SEFIROT = [
+  { id: "keter",   name: "Kéter",   sub: "Corona",               c: 0,  r: 0,
+    desc: "La Corona: la voluntad divina, el origen de todo. Es el punto más alto del árbol y el lugar de lo divino; aquí, el lugar de los novios." },
+  { id: "jojma",   name: "Jojmá",   sub: "Sabiduría",            c: 1,  r: 0.5,
+    desc: "Sabiduría: el primer destello, la intuición creadora, la chispa de donde nace toda idea." },
+  { id: "bina",    name: "Biná",    sub: "Entendimiento",        c: -1, r: 0.5,
+    desc: "Entendimiento: la comprensión que recibe la chispa de la sabiduría y le da forma; la madre que gesta." },
+  { id: "daat",    name: "Daat",    sub: "Conocimiento",         c: 0,  r: 1, hidden: true,
+    desc: "Conocimiento: la sefirá oculta. La unión de sabiduría y entendimiento; conocer al otro de forma íntima." },
+  { id: "jesed",   name: "Jésed",   sub: "Bondad",               c: 1,  r: 1.5,
+    desc: "Bondad: el amor sin medida, la generosidad, dar sin condiciones." },
+  { id: "guevura", name: "Guevurá", sub: "Fuerza",               c: -1, r: 1.5,
+    desc: "Fuerza: disciplina, justicia y respeto; el límite que protege y le da forma al amor." },
+  { id: "tiferet", name: "Tiféret", sub: "Belleza · Armonía",    c: 0,  r: 2,
+    desc: "Belleza y armonía: el corazón del árbol. Equilibra la bondad y la fuerza; compasión y verdad." },
+  { id: "netsaj",  name: "Nétsaj",  sub: "Victoria · Constancia",c: 1,  r: 2.5,
+    desc: "Victoria y constancia: la perseverancia, la energía que no se rinde y lleva todo adelante." },
+  { id: "hod",     name: "Hod",     sub: "Esplendor · Gratitud", c: -1, r: 2.5,
+    desc: "Esplendor y gratitud: la humildad, el reconocimiento y la belleza de la palabra y la forma." },
+  { id: "yesod",   name: "Yesod",   sub: "Fundamento",           c: 0,  r: 3,
+    desc: "Fundamento: el vínculo que une y transmite; la base de toda relación." },
+  { id: "maljut",  name: "Maljut",  sub: "Reino",                c: 0,  r: 4,
+    desc: "Reino: el mundo manifestado, donde todo se hace realidad; la comunidad reunida en la fiesta." },
+];
+// r -> posición vertical en el plano (Kéter abajo en los novios, Maljut arriba en el estrado)
+const R_Y = { 0: 712, 0.5: 560, 1: 470, 1.5: 375, 2: 305, 2.5: 232, 3: 176, 4: 118 };
+const SEF = Object.fromEntries(SEFIROT.map(s => [s.id, s]));
+const PATHS = [["keter","jojma"],["keter","bina"],["keter","tiferet"],["jojma","bina"],["jojma","tiferet"],["jojma","jesed"],["bina","tiferet"],["bina","guevura"],["jesed","guevura"],["jesed","tiferet"],["jesed","netsaj"],["guevura","tiferet"],["guevura","hod"],["tiferet","netsaj"],["tiferet","yesod"],["tiferet","hod"],["netsaj","hod"],["netsaj","yesod"],["netsaj","maljut"],["hod","yesod"],["hod","maljut"],["yesod","maljut"]];
+const PILLARS = {
+  "1":  { name: "Pilar de la Misericordia", sub: "expansión · amor · dar",   color: "#2f6db5",
+          desc: "Pilar de la Misericordia (Jojmá, Jésed, Nétsaj): la fuerza que se expande, el amor que da, la mano derecha de lo divino." },
+  "-1": { name: "Pilar del Rigor",          sub: "forma · límite · recibir", color: "#b3261e",
+          desc: "Pilar del Rigor (Biná, Guevurá, Hod): la fuerza que contiene y da forma; estructura, límite y capacidad de recibir." },
+  "0":  { name: "Pilar del Equilibrio",     sub: "armonía · unión",          color: "#a8780a",
+          desc: "Pilar del Equilibrio (Kéter, Daat, Tiféret, Yesod, Maljut): el camino del centro, donde los opuestos se unen en armonía. Va de los novios al salón." },
+};
+const TREE = { cx: 712, dx: 250 };
+let flip = localStorage.getItem("boda-arbol-invertir-v2") === "1";
+// Por defecto la Misericordia (c = 1) va a la IZQUIERDA del plano; "Invertir pilares" la pasa a la derecha.
+const sideOf = c => flip ? c : -c;
+const sefPos = s => ({ x: TREE.cx + sideOf(s.c) * TREE.dx, y: R_Y[s.r] });
+// Fila de mesas -> sefirá: la fila más cercana a los novios toma la sefirá más alta (Jojmá / Biná).
+const rowR = y => y > 450 ? 0.5 : y > 300 ? 1.5 : 2.5;
+function assignTree() {
+  TABLES.forEach(t => {
+    const screenSide = t.x < 600 ? -1 : t.x > 820 ? 1 : 0, c = sideOf(screenSide);
+    t.pillar = PILLARS[String(c)];
+    t.sef = c === 0 ? SEF.keter : SEFIROT.find(s => s.c === c && s.r === rowR(t.y));
+  });
+}
+assignTree();
+const seatLabel = s => (s.t.id === "N" ? "Novios" : "M" + s.t.id) + "·" + s.n;
+
+// ---------- Invitados ----------
 const people = Comun.buildPeople(GUESTS);
-const keyOf = {}; people.forEach(p => keyOf[p.gi + "-" + p.si] = p.key);
+const byKey = Object.fromEntries(people.map(p => [p.key, p]));
 const resolve = Comun.makeResolver(ALIAS), findPerson = Comun.finder(people, resolve);
-const validKey = k => people.some(p => p.key === k);
-// v2: guardado por nombre. Las versiones anteriores (por posición) se migran solas la primera vez.
-const STORE = "loteria-v2-bases", STORE_MOD = "loteria-v2-mods", STORE_SKIP = "loteria-v2-saltar";
-let pick = Comun.loadStore(STORE, "loteria-boda-bases", GUESTS_V1, resolve, validKey);
-let mods = Comun.loadStore(STORE_MOD, "loteria-boda-mods", GUESTS_V1, resolve, validKey);
-let skip = Comun.loadStore(STORE_SKIP, "loteria-boda-saltar", GUESTS_V1, resolve, validKey);
-let cur = 0;
+
+// ---------- Estado ----------
+// v2: guardado por nombre (la versión anterior, por posición en la lista, se migra sola la primera vez).
+const STORE = "boda-mesas-v2";
+const params = new URLSearchParams(location.search);
+const preview = params.has("csv");   // ?csv=archivo.csv : muestra esa distribución sin tocar lo guardado
+let seatOf = preview ? {} : Comun.loadStore(STORE, "boda-mesas", GUESTS_V1, resolve, k => !!byKey[k]);   // personKey -> seatId
+Object.keys(seatOf).forEach(k => { if (!seatById[seatOf[k]]) delete seatOf[k]; });
+{ const used = {}; Object.keys(seatOf).forEach(k => { if (used[seatOf[k]]) delete seatOf[k]; else used[seatOf[k]] = 1; }); }
+const occ = () => { const m = {}; Object.entries(seatOf).forEach(([k, s]) => m[s] = k); return m; };
+const save = () => { if (!preview) localStorage.setItem(STORE, JSON.stringify(seatOf)); };
+let selPeople = [];   // keys seleccionados (1 persona o un grupo)
+let curTable = null;
 const $ = id => document.getElementById(id);
-const save = () => { localStorage.setItem(STORE, JSON.stringify(pick)); localStorage.setItem(STORE_MOD, JSON.stringify(mods)); localStorage.setItem(STORE_SKIP, JSON.stringify(skip)); };
-const pending = p => !pick[p.key] && !skip[p.key];
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+const firstName = n => n === "La Novia" || n === "El Novio" ? n : n.split(" ")[0];
 
-function counts() { const m = {}; Object.values(pick).forEach(v => m[v] = (m[v] || 0) + 1); return m; }
+// ---------- Plano ----------
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const svg = $("map");
+function drawStatic() {
+  el("rect", { x: 338, y: 32, width: 770, height: 806, class: "room" }, svg);
+  el("rect", { x: 614, y: 70, width: 189, height: 95, class: "fixed" }, svg);
+  el("text", { x: 708, y: 112, class: "fixedtxt" }, svg).textContent = "Estrado DJ";
+  el("rect", { x: 594, y: 237, width: 236, height: 235, class: "fixed" }, svg);
+  el("text", { x: 712, y: 352, class: "fixedtxt" }, svg).textContent = "Pista";
+  el("rect", { x: 638, y: 652, width: 143, height: 94, class: "fixed", "stroke-dasharray": "4 3" }, svg);
+  el("text", { x: 316, y: 110, class: "fixedtxt", "text-anchor": "middle" }, svg).textContent = "← Baños";
+}
+let treeG, dyn;
+function drawTree() {
+  if (treeG) treeG.remove();
+  treeG = el("g", { "pointer-events": "none" }, svg);
+  if (dyn) svg.insertBefore(treeG, dyn);
+  if (!$("showTree").checked) return;
+  const tipOn = (node, text) => { node.setAttribute("pointer-events", "all"); node.style.cursor = "help"; node.onmousemove = ev => showTip(ev, text, true); node.onmouseleave = hideTip; };
+  [-1, 0, 1].forEach(c => {
+    const P = PILLARS[String(c)], x = TREE.cx + sideOf(c) * TREE.dx;
+    el("rect", { x: x - 60, y: 34, width: 120, height: 802, fill: P.color, opacity: .07 }, treeG);
+    const t = el("text", { x, y: c === 0 ? 50 : 828, class: "pillartxt", fill: P.color }, treeG); t.textContent = P.name;
+    tipOn(t, P.desc);
+  });
+  PATHS.forEach(([a, b]) => { const p = sefPos(SEF[a]), q = sefPos(SEF[b]); el("line", { x1: p.x, y1: p.y, x2: q.x, y2: q.y, class: "path" }, treeG); });
+  // Kéter: una corona dorada alrededor de la mesa de novios
+  const k = sefPos(SEF.keter);
+  el("ellipse", { cx: k.x, cy: k.y - 6, rx: 92, ry: 64, class: "keter" }, treeG);
+  const kt = el("text", { x: k.x, y: k.y + 70, class: "sefn", fill: PILLARS["0"].color }, treeG); kt.textContent = "Kéter · Corona";
+  tipOn(kt, "Kéter — " + SEF.keter.desc);
+  SEFIROT.filter(s => s.id !== "keter").forEach(s => {
+    const p = sefPos(s), col = PILLARS[String(s.c)].color, g = el("g", { class: s.c ? "sefnode side" : "sefnode" }, treeG);
+    el("circle", { cx: p.x, cy: p.y, r: 20, class: "sefc" + (s.hidden ? " hidden" : ""), stroke: col }, g);
+    el("text", { x: p.x, y: p.y - 3, class: "sefn", fill: col }, g).textContent = s.name;
+    el("text", { x: p.x, y: p.y + 8, class: "sefs" }, g).textContent = s.sub.split(" · ")[0];
+    tipOn(g, s.name + " — " + s.desc);
+  });
+}
+function drawMap() {
+  if (dyn) dyn.remove();
+  dyn = el("g", {}, svg);
+  const o = occ(), showNames = $("showNames").checked, sel = new Set(selPeople);
+  TABLES.forEach(t => {
+    const used = t.seats.filter(s => o[s.id]).length, cls = "tbl" + (used === t.seats.length ? " full" : used ? " part" : "") + (curTable === t ? " cur" : "");
+    let shape;
+    if (t.type === "round") shape = el("circle", { cx: t.x, cy: t.y, r: 30 }, dyn);
+    else if (t.type === "rect") shape = el("rect", { x: t.x - 26, y: t.y - 50, width: 52, height: 100, rx: 4 }, dyn);
+    else if (t.type === "recth") shape = el("rect", { x: t.x - 50, y: t.y - 26, width: 100, height: 52, rx: 4 }, dyn);
+    else if (t.type === "square") shape = el("rect", { x: t.x - 34, y: t.y - 34, width: 68, height: 68, transform: `rotate(45 ${t.x} ${t.y})` }, dyn);
+    else shape = el("rect", { x: t.x - 58, y: t.y - 24, width: 116, height: 48, rx: 4 }, dyn);
+    shape.setAttribute("class", cls);
+    shape.onclick = () => { curTable = t; render(); };
+    if ($("showTree").checked && t.sef) {
+      shape.onmousemove = ev => showTip(ev, `${tableLabel(t)} · ${t.sef.name} (${t.sef.sub}) — ${t.sef.desc} · ${t.pillar.name}.`, true);
+      shape.onmouseleave = hideTip;
+    }
+    const tree = $("showTree").checked;
+    el("text", { x: t.x, y: t.y - (tree ? 12 : 6), class: "tnum" }, dyn).textContent = t.id === "N" ? "Novios" : t.id;
+    if (tree && t.sef) el("text", { x: t.x, y: t.y + 3, class: "tsef", fill: t.pillar.color }, dyn).textContent = t.sef.name;
+    el("text", { x: t.x, y: t.y + (tree ? 16 : 10), class: "tcnt" }, dyn).textContent = used + "/" + t.seats.length;
+    t.seats.forEach(s => {
+      const who = o[s.id];
+      const c = el("circle", { cx: s.x, cy: s.y, r: SR, class: "st" + (who ? (sel.has(who) ? " mine" : " occ") : (selPeople.length ? " target" : "")) }, dyn);
+      c.onclick = ev => { ev.stopPropagation(); clickSeat(s); };
+      c.onmousemove = ev => showTip(ev, seatLabel(s) + (who ? " — " + byKey[who].name : " — libre"));
+      c.onmouseleave = hideTip;
+      if (showNames && who) {
+        const dx = s.x - t.x, dy = s.y - t.y, len = Math.hypot(dx, dy) || 1;
+        const lx = s.x + dx / len * (SR + 3), ly = s.y + dy / len * (SR + 3);
+        el("text", { x: lx, y: ly, class: "slbl", "text-anchor": dx > 4 ? "start" : dx < -4 ? "end" : "middle" }, dyn).textContent = firstName(byKey[who].name);
+      }
+    });
+  });
+}
+function showTip(ev, text, wide) {
+  const t = $("tip"); t.textContent = text; t.classList.toggle("wide", !!wide); t.style.display = "block";
+  const w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = Math.min(ev.clientX + 12, innerWidth - w - 8) + "px";
+  t.style.top = (ev.clientY + 14 + h > innerHeight ? ev.clientY - h - 10 : ev.clientY + 14) + "px";
+}
+function hideTip() { $("tip").style.display = "none"; }
 
+// ---------- Asignar ----------
+function clickSeat(s) {
+  curTable = s.t;
+  const o = occ(), who = o[s.id];
+  if (!selPeople.length) {
+    if (who) selPeople = [who];
+    render(); return;
+  }
+  if (selPeople.length === 1) {
+    const k = selPeople[0];
+    if (who === k) { selPeople = []; render(); return; }
+    if (who) { if (seatOf[k]) seatOf[who] = seatOf[k]; else delete seatOf[who]; }  // intercambia o desplaza
+    seatOf[k] = s.id;
+    save();
+    const nextInGroup = people.find(p => p.gi === byKey[k].gi && !seatOf[p.key]);
+    selPeople = nextInGroup ? [nextInGroup.key] : [];
+    render(); return;
+  }
+  // Grupo: llenar sitios libres de esta mesa a partir del sitio elegido
+  const t = s.t, start = s.n - 1, free = [];
+  for (let i = 0; i < t.seats.length; i++) { const ss = t.seats[(start + i) % t.seats.length]; if (!o[ss.id] || selPeople.includes(o[ss.id])) free.push(ss); }
+  const toSeat = selPeople.slice();
+  if (free.length < toSeat.length && !confirm(`Solo hay ${free.length} sitios libres en ${tableLabel(t)} para ${toSeat.length} personas. ¿Sentar a las primeras ${free.length}?`)) return;
+  toSeat.forEach(k => delete seatOf[k]);
+  toSeat.slice(0, free.length).forEach((k, i) => seatOf[k] = free[i].id);
+  save(); selPeople = []; render();
+}
+function unseat(k) { delete seatOf[k]; save(); render(); }
+
+// ---------- Lista ----------
 function renderList() {
-  const only = $("onlyEmpty").checked;
-  let html = "", lastG = -1;
-  people.forEach((p, i) => {
-    if (only && !pending(p) && i !== cur) return;
-    if (p.gi !== lastG) { html += `<div class="grp">${esc(p.grupo)}</div>`; lastG = p.gi; }
-    const c = byId[pick[p.key]], sk = !c && skip[p.key];
-    const thumb = c ? `<img src="${c.src}" alt="">` : sk ? `<span class="skipdot"></span>` : `<span class="dot"></span>`;
-    const tags = (sk ? `<span class="tag">saltado</span>` : "") + (mods[p.key] ? `<span class="tag" title="${esc(mods[p.key])}">✎</span>` : "");
-    html += `<div class="p${i === cur ? " sel" : ""}${sk ? " skip" : ""}" data-i="${i}">${thumb}<span class="nm">${esc(p.name)}</span>${tags}</div>`;
-  });
-  $("list").innerHTML = html;
-  const sel = $("list").querySelector(".sel"); if (sel) sel.scrollIntoView({ block: "nearest" });
-}
-
-function renderMain() {
-  const p = people[cur], m = counts(), mine = pick[p.key];
-  $("who").textContent = p.name;
-  $("gname").textContent = "Grupo: " + p.grupo + "  ·  invitado " + (cur + 1) + " de " + people.length;
-  $("chosen").textContent = mine ? "Carta: " + byId[mine].label : skip[p.key] ? "Saltado (lo elige la otra persona)" : "Sin carta";
-  $("skip").textContent = skip[p.key] ? "Quitar salto" : "Saltar";
-  if (document.activeElement !== $("mod")) $("mod").value = mods[p.key] || "";
-  const mates = people.filter(q => q.gi === p.gi && q.key !== p.key).map(q => q.name + (pick[q.key] ? " (" + byId[pick[q.key]].label + ")" : ""));
-  $("mates").textContent = mates.length ? "Mismo grupo: " + mates.join(" · ") : "";
-  $("grid").innerHTML = cards.map(c => `<div class="card${c.id === mine ? " on" : ""}" data-id="${c.id}"><img src="${c.src}" alt="${esc(c.label)}"><span class="cnt${m[c.id] ? "" : " zero"}">${m[c.id] || 0}</span><div class="lbl">${esc(c.label)}</div></div>`).join("");
-  const done = people.filter(q => pick[q.key]).length, sk = people.filter(q => !pick[q.key] && skip[q.key]).length;
-  $("prog").textContent = done + " con carta · " + sk + " saltados · " + (people.length - done - sk) + " pendientes";
-}
-function render() { renderList(); renderMain(); }
-function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" })[ch]); }
-
-function nextEmpty() {
-  for (let k = 1; k <= people.length; k++) { const i = (cur + k) % people.length; if (pending(people[i])) return i; }
-  return Math.min(cur + 1, people.length - 1);
-}
-const go = i => { $("mod").blur(); cur = i; render(); };
-
-$("grid").onclick = e => { const el = e.target.closest(".card"); if (!el) return; const k = people[cur].key; pick[k] = el.dataset.id; delete skip[k]; save(); go(nextEmpty()); };
-$("list").onclick = e => { const el = e.target.closest(".p"); if (!el) return; go(+el.dataset.i); };
-$("prev").onclick = () => go(Math.max(0, cur - 1));
-$("next").onclick = () => go(Math.min(people.length - 1, cur + 1));
-$("clear").onclick = () => { delete pick[people[cur].key]; save(); render(); };
-$("skip").onclick = () => {
-  const k = people[cur].key;
-  if (skip[k]) { delete skip[k]; save(); render(); }
-  else { skip[k] = true; delete pick[k]; save(); go(nextEmpty()); }
-};
-$("mod").oninput = () => { const k = people[cur].key, v = $("mod").value; if (v.trim()) mods[k] = v; else delete mods[k]; save(); renderList(); };
-$("onlyEmpty").onchange = renderList;
-document.addEventListener("keydown", e => {
-  if (e.target.closest("textarea, input")) return;
-  if (e.key === "ArrowRight") $("next").click(); if (e.key === "ArrowLeft") $("prev").click();
-});
-
-function csvCell(v) { v = v == null ? "" : String(v); return '"' + v.replace(/"/g, '""') + '"'; }
-$("exp").onclick = () => {
-  const head = ["Nombre"]; for (let i = 1; i <= 5; i++) head.push("Carta" + i, "Base" + i, "Mod" + i);
-  const lines = [head.map(csvCell).join(",")];
+  const q = $("q").value.trim().toLowerCase(), only = $("onlyFree").checked, sel = new Set(selPeople);
+  const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const qn = norm(q);
+  let html = "";
   GUESTS.forEach((g, gi) => {
-    const row = [g.grupo];
-    for (let si = 0; si < 5; si++) { const k = keyOf[gi + "-" + si]; row.push(g.personas[si] || "", (k && pick[k]) || "", ((k && mods[k]) || "").trim()); }
-    lines.push(row.map(csvCell).join(","));
+    const ps = people.filter(p => p.gi === gi && (!only || !seatOf[p.key] || sel.has(p.key)) && (!qn || norm(p.name).includes(qn) || norm(g.grupo).includes(qn)));
+    if (!ps.length) return;
+    const gsel = selPeople.length > 1 && selPeople.every(k => byKey[k].gi === gi);
+    html += `<div class="grp${gsel ? " sel" : ""}" data-g="${gi}" title="Clic para seleccionar a todo el grupo">${esc(g.grupo)}</div>`;
+    ps.forEach(p => {
+      const s = seatById[seatOf[p.key]];
+      html += `<div class="p${sel.has(p.key) ? " sel" : ""}${s ? " seated" : ""}" data-k="${p.key}"><span class="nm">${esc(p.name)}</span>${s ? `<span class="seat">${seatLabel(s)}</span>` : ""}</div>`;
+    });
   });
-  const blob = new Blob(["﻿" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "nombres_cartas.csv"; a.click();
+  $("list").innerHTML = html || `<div class="p">Nadie coincide</div>`;
+  const first = $("list").querySelector(".p.sel"); if (first) first.scrollIntoView({ block: "nearest" });
+}
+$("list").onclick = e => {
+  const g = e.target.closest(".grp"), p = e.target.closest(".p[data-k]");
+  if (g) {
+    const gi = +g.dataset.g, keys = people.filter(x => x.gi === gi).map(x => x.key);
+    const same = selPeople.length === keys.length && keys.every(k => selPeople.includes(k));
+    selPeople = same ? [] : keys;
+  } else if (p) {
+    const k = p.dataset.k;
+    selPeople = selPeople.length === 1 && selPeople[0] === k ? [] : [k];
+    if (seatOf[k]) curTable = seatById[seatOf[k]].t;
+  } else return;
+  render();
 };
 
+// ---------- Panel derecho ----------
+function renderPanel() {
+  let html = "";
+  if (selPeople.length) {
+    if (selPeople.length === 1) {
+      const p = byKey[selPeople[0]], s = seatById[seatOf[p.key]];
+      html += `<div class="selinfo"><b>${esc(p.name)}</b><br><span style="font-size:12px;color:#6b5844">${esc(p.grupo)} · ${s ? "sentado en " + tableLabel(s.t) + ", sitio " + s.n : "sin sitio"}</span><br>`
+        + `<span style="font-size:12px">Clic en un sitio del plano para ${s ? "moverlo (si está ocupado, se intercambian)" : "sentarlo"}.</span>`
+        + (s ? `<br><button data-unseat="${p.key}">Quitar de su sitio</button>` : "") + `</div>`;
+    } else {
+      html += `<div class="selinfo"><b>Grupo: ${esc(byKey[selPeople[0]].grupo)}</b> (${selPeople.length} personas)<br><span style="font-size:12px">Clic en un sitio: se sientan juntos desde ese sitio, en orden, en los sitios libres de esa mesa.</span></div>`;
+    }
+  }
+  if (curTable) {
+    const o = occ(), t = curTable, used = t.seats.filter(s => o[s.id]).length;
+    html += `<h2>${tableLabel(t)}</h2>`;
+    if ($("showTree").checked && t.sef) html += `<div class="pil" style="color:${t.pillar.color}">${t.pillar.name} · ${t.sef.name} (${t.sef.sub})</div><div class="sub" style="margin-bottom:6px">${esc(t.sef.desc)}<br><i>${t.pillar.sub}</i></div>`;
+    html += `<div class="sub">${used} de ${t.seats.length} sitios ocupados</div><ol>`;
+    t.seats.forEach(s => { const k = o[s.id]; html += k ? `<li>${esc(byKey[k].name)}<span class="x" data-unseat="${k}" title="Quitar">✕</span></li>` : `<li class="empty">libre</li>`; });
+    html += `</ol>`;
+  } else if (!selPeople.length) {
+    html += `<div class="help"><b>Cómo se usa</b><br>1. Elige a una persona en la lista de la izquierda (o clic en el nombre de un grupo para elegir a todo el grupo).<br>2. Clic en un sitio libre del plano para sentarla. Si eliges a un grupo, se sientan juntos desde ese sitio.<br>3. Clic en un sitio ocupado (sin nadie elegido) para seleccionar a esa persona y moverla.<br>4. Clic en una mesa para ver quién está sentado.<br><br><b>Árbol de la vida</b><br>Los novios son el lugar de lo divino: Kéter (la Corona) está en su mesa y el árbol crece desde ahí hasta Maljut (el Reino) en el estrado. Las mesas de un lado quedan en el <span style="color:#2f6db5">Pilar de la Misericordia</span> y las del otro en el <span style="color:#b3261e">Pilar del Rigor</span>; cada fila de mesas lleva una sefirá (la fila más cercana a los novios, la más alta). Pasa el puntero por cualquier nombre o mesa para ver su significado. "Invertir pilares" cambia los lados.<br><br>Pasa el mouse sobre una silla para ver el nombre, o activa "Nombres en el plano". Todo se guarda en este navegador; "Descargar CSV" te da la lista por mesa.</div>`;
+  }
+  $("panel").innerHTML = html;
+}
+$("panel").onclick = e => { const u = e.target.closest("[data-unseat]"); if (u) unseat(u.dataset.unseat); };
+
+function render() {
+  drawMap(); renderList(); renderPanel();
+  const n = Object.keys(seatOf).length;
+  $("prog").textContent = `${n} de ${people.length} sentados · ${seats.length - n} sitios libres`;
+}
+$("q").oninput = renderList;
+$("onlyFree").onchange = renderList;
+$("showNames").onchange = drawMap;
+$("showTree").checked = localStorage.getItem("boda-arbol-ver") !== "0";
+$("flipTree").checked = flip;
+$("showTree").onchange = () => { localStorage.setItem("boda-arbol-ver", $("showTree").checked ? "1" : "0"); drawTree(); render(); };
+$("flipTree").onchange = () => { flip = $("flipTree").checked; localStorage.setItem("boda-arbol-invertir-v2", flip ? "1" : "0"); assignTree(); drawTree(); render(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") { selPeople = []; curTable = null; render(); } });
+
+// ---------- CSV ----------
+const csvCell = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+$("exp").onclick = () => {
+  const lines = [["Mesa", "Sitio", "Nombre", "Grupo", "Pilar", "Sefira"].map(csvCell).join(",")];
+  const o = occ();
+  TABLES.forEach(t => t.seats.forEach(s => { const k = o[s.id]; lines.push([t.id === "N" ? "Novios" : t.id, s.n, k ? byKey[k].name : "", k ? byKey[k].grupo : "", t.pillar.name, t.sef.name].map(csvCell).join(",")); }));
+  people.filter(p => !seatOf[p.key]).forEach(p => lines.push(["", "", p.name, p.grupo, "", ""].map(csvCell).join(",")));
+  const blob = new Blob(["﻿" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mesas.csv"; a.click();
+};
 function parseCSV(t) {
   const rows = []; let row = [], f = "", q = false;
   t = t.replace(/^﻿/, "");
@@ -232,31 +503,55 @@ function parseCSV(t) {
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows;
 }
-$("imp").onchange = async e => {
-  const file = e.target.files[0]; if (!file) return;
-  const rows = parseCSV(await file.text()); const head = rows.shift();
-  const col = name => head.indexOf(name), cell = (r, name) => col(name) < 0 ? "" : (r[col(name)] || "").trim();
-  const np = {}, nm = {};
+// CSV de mesas -> {personKey: seatId}. Reconoce nombres anteriores (nombres_alias.json) y sin acentos.
+function seatsFromCSV(text) {
+  const rows = parseCSV(text); const head = rows.shift().map(h => h.trim());
+  const ci = n => head.indexOf(n), ns = {}, taken = {}, miss = [];
   rows.forEach(r => {
-    const gname = (r[0] || "").trim();
-    for (let si = 1; si <= 5; si++) {
-      const name = cell(r, "Carta" + si); if (!name) continue;
-      const p = findPerson(name, gname); if (!p) continue;
-      const base = cell(r, "Base" + si), mod = cell(r, "Mod" + si), k = p.key;
-      if (base && byId[base]) np[k] = base;
-      if (mod) nm[k] = mod;
-    }
+    const mesa = (r[ci("Mesa")] || "").trim(), sitio = (r[ci("Sitio")] || "").trim(), name = (r[ci("Nombre")] || "").trim(), grupo = (r[ci("Grupo")] || "").trim();
+    if (!mesa || !name) return;
+    const sid = (mesa === "Novios" ? "N" : mesa) + "-" + sitio, p = findPerson(name, grupo);
+    if (p && seatById[sid] && !(p.key in ns) && !taken[sid]) { ns[p.key] = sid; taken[sid] = 1; } else miss.push(name);
   });
-  e.target.value = "";
-  const n = Object.keys(np).length, m = Object.keys(nm).length;
-  if (!confirm("Se combinarán " + n + " cartas y " + m + " modificaciones del CSV con lo que ya tienes. Si un invitado ya tiene algo distinto, gana lo del CSV. ¿Continuar?")) return;
-  Object.entries(np).forEach(([k, v]) => { pick[k] = v; delete skip[k]; });
-  Object.assign(mods, nm);
-  save(); render();
+  return { ns, miss };
+}
+$("imp").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return; e.target.value = "";
+  const { ns, miss } = seatsFromCSV(await file.text());
+  if (!confirm(`Se cargarán ${Object.keys(ns).length} sitios del CSV y reemplazarán la distribución actual.` + (miss.length ? ` (${miss.length} filas no coincidieron: ${miss.join(", ")})` : "") + " ¿Continuar?")) return;
+  seatOf = ns; save(); selPeople = []; render();
 };
 
-cur = pending(people[0]) ? 0 : nextEmpty();
-render();
+// ---------- Impresión / PDF ----------
+function buildPrint() {
+  const o = occ(), sefTxt = t => $("showTree").checked && t.sef ? ` · <b style="color:${t.pillar.color}">${t.sef.name}</b>` : "";
+  let html = `<h1>Mesas — boda Ale y Juan</h1><div class="psub">${Object.keys(seatOf).length} de ${people.length} invitados con sitio</div><div class="pgrid">`;
+  const order = TABLES.slice().sort((a, b) => (a.id === "N") - (b.id === "N") || (+a.id) - (+b.id));
+  order.forEach(t => {
+    const used = t.seats.filter(s => o[s.id]);
+    html += `<div class="pcard"><h3>${tableLabel(t)}${sefTxt(t)} <span>${used.length}/${t.seats.length}</span></h3><ol>`;
+    t.seats.forEach(s => { const k = o[s.id]; html += k ? `<li value="${s.n}">${esc(byKey[k].name)}</li>` : ""; });
+    html += `</ol></div>`;
+  });
+  html += `</div>`;
+  const free = people.filter(p => !seatOf[p.key]);
+  if (free.length) html += `<div class="pcard pfree"><h3>Sin sitio (${free.length})</h3><div>${free.map(p => esc(p.name) + ` <i>(${esc(p.grupo)})</i>`).join(" · ")}</div></div>`;
+  $("printlist").innerHTML = html;
+}
+$("print").onclick = () => { buildPrint(); window.print(); };
+window.addEventListener("beforeprint", buildPrint);
+
+drawStatic();
+drawTree();
+if (preview) {
+  fetch(params.get("csv")).then(r => r.text()).then(t => {
+    const { ns, miss } = seatsFromCSV(t); seatOf = ns;
+    if (params.has("print")) { $("showNames").checked = true; document.body.classList.add("printmode"); }
+    render(); buildPrint();
+    if (miss.length) console.warn("Sin coincidencia:", miss);
+    document.body.dataset.ready = "1";
+  });
+} else render();
 }
 </script>
 </body>
