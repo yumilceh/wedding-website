@@ -155,14 +155,23 @@ if (window.ENC) {
   document.getElementById("loginForm").onsubmit = async e => {
     e.preventDefault();
     const err = document.getElementById("loginErr"); err.textContent = "Abriendo…";
-    try { const d = await decrypt(window.ENC, document.getElementById("pw").value); login.remove(); start(d.guests, d.alias, d.v1); }
+    try { const d = await decrypt(window.ENC, document.getElementById("pw").value); login.remove(); start(d.guests, d.alias, d.v1, d.final); }
     catch { err.textContent = "Contraseña incorrecta"; }
   };
 } else {
   start(window.GUESTS, window.ALIAS, window.GUESTS_V1);
 }
 
-function start(GUESTS, ALIAS, GUESTS_V1) {
+function start(GUESTS, ALIAS, GUESTS_V1, FINAL) {
+// FINAL (CSV de mesas_final.csv): la página muestra el acomodo definitivo, solo para consulta (sin editar ni guardar).
+const finalMode = !!FINAL;
+if (finalMode) {
+  document.title = "Acomodo final de mesas — Ale y Juan";
+  document.querySelector("header h1").textContent = "Acomodo final de mesas — Ale y Juan";
+  document.getElementById("imp").closest("label").hidden = true;
+  document.getElementById("onlyFree").closest("label").hidden = true;
+  document.getElementById("showNames").checked = true;
+}
 // ---------- Layout (coordenadas tomadas del plano "LAYEDIT A Y J.pdf") ----------
 // tipo: "round" (10), "rect" (10, vertical), "recth" (10, horizontal), "square" (12, rombo), "novios"
 // Numeración v3: la mesa 1 es la de los novios y las demás se recorren un número. La antigua mesa 14 se
@@ -288,16 +297,16 @@ const resolve = Comun.makeResolver(ALIAS), findPerson = Comun.finder(people, res
 const STORE = "boda-mesas-v3";
 const params = new URLSearchParams(location.search);
 const preview = params.has("csv");   // ?csv=archivo.csv : muestra esa distribución sin tocar lo guardado
-if (!preview && !localStorage.getItem(STORE)) {
+if (!preview && !finalMode && !localStorage.getItem(STORE)) {
   const v2 = Comun.loadStore("boda-mesas-v2", "boda-mesas", GUESTS_V1, resolve, () => true), v3 = {};
   Object.entries(v2).forEach(([k, sid]) => { const nid = oldSeatId(sid); if (nid) v3[k] = nid; });
   localStorage.setItem(STORE, JSON.stringify(v3));
 }
-let seatOf = preview ? {} : Comun.loadStore(STORE, null, null, resolve, k => !!byKey[k]);   // personKey -> seatId
+let seatOf = preview || finalMode ? {} : Comun.loadStore(STORE, null, null, resolve, k => !!byKey[k]);   // personKey -> seatId
 Object.keys(seatOf).forEach(k => { if (!seatById[seatOf[k]]) delete seatOf[k]; });
 { const used = {}; Object.keys(seatOf).forEach(k => { if (used[seatOf[k]]) delete seatOf[k]; else used[seatOf[k]] = 1; }); }
 const occ = () => { const m = {}; Object.entries(seatOf).forEach(([k, s]) => m[s] = k); return m; };
-const save = () => { if (!preview) localStorage.setItem(STORE, JSON.stringify(seatOf)); };
+const save = () => { if (!preview && !finalMode) localStorage.setItem(STORE, JSON.stringify(seatOf)); };
 let selPeople = [];   // keys seleccionados (1 persona o un grupo)
 let curTable = null;
 const $ = id => document.getElementById(id);
@@ -392,6 +401,7 @@ function hideTip() { $("tip").style.display = "none"; }
 function clickSeat(s) {
   curTable = s.t;
   const o = occ(), who = o[s.id];
+  if (finalMode) { selPeople = who ? [who] : []; render(); return; }   // solo consulta
   if (!selPeople.length) {
     if (who) selPeople = [who];
     render(); return;
@@ -415,7 +425,7 @@ function clickSeat(s) {
   toSeat.slice(0, free.length).forEach((k, i) => seatOf[k] = free[i].id);
   save(); selPeople = []; render();
 }
-function unseat(k) { delete seatOf[k]; save(); render(); }
+function unseat(k) { if (finalMode) return; delete seatOf[k]; save(); render(); }
 
 // ---------- Lista ----------
 function renderList() {
@@ -453,7 +463,11 @@ $("list").onclick = e => {
 // ---------- Panel derecho ----------
 function renderPanel() {
   let html = "";
-  if (selPeople.length) {
+  if (selPeople.length && finalMode) {
+    html += selPeople.length === 1
+      ? (() => { const p = byKey[selPeople[0]], s = seatById[seatOf[p.key]]; return `<div class="selinfo"><b>${esc(p.name)}</b><br><span style="font-size:12px;color:#6b5844">${s ? tableLabel(s.t) + ", sitio " + s.n : "sin sitio"}</span></div>`; })()
+      : `<div class="selinfo"><b>${esc(byKey[selPeople[0]].grupo)}</b> (${selPeople.length} personas)<br><span style="font-size:12px;color:#6b5844">${selPeople.map(k => { const s = seatById[seatOf[k]]; return esc(byKey[k].name) + (s ? " — Mesa " + s.t.id : ""); }).join("<br>")}</span></div>`;
+  } else if (selPeople.length) {
     if (selPeople.length === 1) {
       const p = byKey[selPeople[0]], s = seatById[seatOf[p.key]];
       html += `<div class="selinfo"><b>${esc(p.name)}</b><br><span style="font-size:12px;color:#6b5844">${esc(p.grupo)} · ${s ? "sentado en " + tableLabel(s.t) + ", sitio " + s.n : "sin sitio"}</span><br>`
@@ -468,8 +482,10 @@ function renderPanel() {
     html += `<h2>${tableLabel(t)}</h2>`;
     if ($("showTree").checked && t.sef) html += `<div class="pil" style="color:${t.pillar.color}">${t.pillar.name} · ${t.sef.name} (${t.sef.sub})</div><div class="sub" style="margin-bottom:6px">${esc(t.sef.desc)}<br><i>${t.pillar.sub}</i></div>`;
     html += `<div class="sub">${used} de ${t.seats.length} sitios ocupados</div><ol>`;
-    t.seats.forEach(s => { const k = o[s.id]; html += k ? `<li>${esc(byKey[k].name)}<span class="x" data-unseat="${k}" title="Quitar">✕</span></li>` : `<li class="empty">libre</li>`; });
+    t.seats.forEach(s => { const k = o[s.id]; html += k ? `<li>${esc(byKey[k].name)}${finalMode ? "" : `<span class="x" data-unseat="${k}" title="Quitar">✕</span>`}</li>` : `<li class="empty">libre</li>`; });
     html += `</ol>`;
+  } else if (!selPeople.length && finalMode) {
+    html += `<div class="help"><b>Acomodo final de mesas</b><br>Busca a un invitado o grupo en la lista de la izquierda para ver su mesa y sitio.<br>Clic en una mesa del plano para ver quién está sentado ahí.<br>"Imprimir / PDF" da el plano y la lista por mesa; "Descargar CSV" da la lista completa.</div>`;
   } else if (!selPeople.length) {
     html += `<div class="help"><b>Cómo se usa</b><br>1. Elige a una persona en la lista de la izquierda (o clic en el nombre de un grupo para elegir a todo el grupo).<br>2. Clic en un sitio libre del plano para sentarla. Si eliges a un grupo, se sientan juntos desde ese sitio.<br>3. Clic en un sitio ocupado (sin nadie elegido) para seleccionar a esa persona y moverla.<br>4. Clic en una mesa para ver quién está sentado.<br><br><b>Árbol de la vida</b><br>Los novios son el lugar de lo divino: Kéter (la Corona) está en su mesa y el árbol crece desde ahí hasta Maljut (el Reino) en el estrado. Las mesas de un lado quedan en el <span style="color:#2f6db5">Pilar de la Misericordia</span> y las del otro en el <span style="color:#b3261e">Pilar del Rigor</span>; cada fila de mesas lleva una sefirá (la fila más cercana a los novios, la más alta). Pasa el puntero por cualquier nombre o mesa para ver su significado. "Invertir pilares" cambia los lados.<br><br>Pasa el mouse sobre una silla para ver el nombre, o activa "Nombres en el plano". Todo se guarda en este navegador; "Descargar CSV" te da la lista por mesa.</div>`;
   }
@@ -565,6 +581,10 @@ if (preview) {
     if (miss.length) console.warn("Sin coincidencia:", miss);
     document.body.dataset.ready = "1";
   });
+} else if (finalMode) {
+  const { ns, miss } = seatsFromCSV(FINAL); seatOf = ns;
+  if (miss.length) console.warn("Sin coincidencia:", miss);
+  render();
 } else render();
 }
 </script>
