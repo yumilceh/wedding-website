@@ -247,6 +247,19 @@ const translations = {
         'wedding-day-dress-code-title': 'Código de Vestimenta',
         'wedding-day-dress-code-intro': 'Formal de Jardín. Aquí tienes una guía rápida para saber qué ponerte.',
         'alt-dress-code': 'Código de vestimenta para la boda de Alejandra y Juan: formal de jardín',
+        'wedding-day-mass-title': 'Misa',
+        'wedding-day-mass-intro': 'Sigue la celebración con la hoja de la misa: lecturas, votos y oraciones.',
+        'wedding-day-mass-link': 'Ver la hoja de la misa',
+        'mass-meta-title': 'Misa - Alejandra y Juan',
+        'mass-meta-description': 'Hoja de la misa de la boda de Alejandra y Juan: lecturas, votos y oraciones.',
+        'mass-back': '← Volver a La Boda',
+        'mass-soon': 'La hoja de la misa estará disponible el sábado 19 de diciembre a las 12:45 p.m. (hora de Ciudad de México).',
+        'wedding-day-ritual-title': 'Ceremonia de unión',
+        'wedding-day-ritual-intro': 'Después de la misa celebramos un ritual simbólico que honra nuestras raíces, a nuestras familias y nuestro camino juntos.',
+        'wedding-day-ritual-link': 'Ver la ceremonia de unión',
+        'ritual-meta-title': 'Ceremonia de unión - Alejandra y Juan',
+        'ritual-meta-description': 'Ritual de boda de Alejandra y Juan: la ceremonia de unión que sigue a la misa.',
+        'ritual-soon': 'La ceremonia de unión estará disponible el sábado 19 de diciembre a la 1:40 p.m. (hora de Ciudad de México).',
 
         // Travel Advice
         'travel-advice-meta-title': 'Guía de viaje para invitados - Alejandra y Juan',
@@ -647,6 +660,19 @@ const translations = {
         'wedding-day-dress-code-title': 'Dress Code',
         'wedding-day-dress-code-intro': 'Garden Formal. Here\'s a quick guide on what to wear.',
         'alt-dress-code': 'Dress code for Alejandra and Juan\'s wedding: garden formal',
+        'wedding-day-mass-title': 'The Mass',
+        'wedding-day-mass-intro': 'Follow the celebration with the Mass booklet: readings, vows and prayers.',
+        'wedding-day-mass-link': 'View the Mass booklet',
+        'mass-meta-title': 'The Mass - Alejandra and Juan',
+        'mass-meta-description': 'The Mass booklet for Alejandra and Juan\'s wedding: readings, vows and prayers.',
+        'mass-back': '← Back to The Wedding Day',
+        'mass-soon': 'The Mass booklet will be available on Saturday, December 19 at 12:45 p.m. (Mexico City time).',
+        'wedding-day-ritual-title': 'Union Ceremony',
+        'wedding-day-ritual-intro': 'After the Mass we celebrate a symbolic ritual honoring our roots, our families and our path together.',
+        'wedding-day-ritual-link': 'View the union ceremony',
+        'ritual-meta-title': 'Union Ceremony - Alejandra and Juan',
+        'ritual-meta-description': 'Alejandra and Juan\'s wedding ritual: the union ceremony that follows the Mass.',
+        'ritual-soon': 'The union ceremony will be available on Saturday, December 19 at 1:40 p.m. (Mexico City time).',
 
         // Travel Advice
         'travel-advice-meta-title': 'Travel Guide for Guests - Alejandra and Juan',
@@ -870,6 +896,11 @@ function updatePageLanguage() {
         if (src) {
             element.setAttribute('src', src);
         }
+    });
+
+    // Show only the blocks written in the current language (data-lang-block="es" / "en")
+    document.querySelectorAll('[data-lang-block]').forEach(element => {
+        element.hidden = element.getAttribute('data-lang-block') !== currentLanguage;
     });
 
     // Update page language attribute

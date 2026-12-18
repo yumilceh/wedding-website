@@ -43,6 +43,19 @@
             <h2 data-i18n="wedding-day-title"></h2>
             <p class="section-intro" data-i18n="wedding-day-intro"></p>
 
+            <!-- Enlace a la hoja de la misa (misa.html): aparece el sábado 19 de diciembre de 2026, 12:45 p.m., hora de Ciudad de México -->
+            <div class="travel-info mass-link" data-reveal-at="2026-12-19T18:45:00Z" hidden>
+                <h3 data-i18n="wedding-day-mass-title"></h3>
+                <p class="section-intro" data-i18n="wedding-day-mass-intro"></p>
+                <a href="misa.html" class="btn btn-primary" data-i18n="wedding-day-mass-link"></a>
+            </div>
+
+            <!-- Enlace a la ceremonia de unión (ceremonia.html): aparece el sábado 19 de diciembre de 2026, 1:40 p.m., hora de Ciudad de México -->
+            <div class="travel-info mass-link" data-reveal-at="2026-12-19T19:40:00Z" hidden>
+                <h3 data-i18n="wedding-day-ritual-title"></h3>
+                <p class="section-intro" data-i18n="wedding-day-ritual-intro"></p>
+                <a href="ceremonia.html" class="btn btn-primary" data-i18n="wedding-day-ritual-link"></a>
+            </div>
             <!-- Dress Code -->
             <div class="travel-info">
                 <h3 data-i18n="wedding-day-dress-code-title"></h3>
@@ -58,6 +71,21 @@
             </div>
         </div>
     </section>
+
+    <script>
+    // Contenido programado: data-reveal-at muestra el elemento a esa hora y data-hide-at lo oculta (hora en UTC; Ciudad de México = UTC-6).
+    // Funciona también si la página ya estaba abierta. ?vista-misa muestra todo antes de tiempo para revisarlo.
+    (function () {
+        var preview = /[?&]vista-misa\b/.test(location.search);
+        function at(el, attr, fn) {
+            var t = Date.parse(el.getAttribute(attr)), wait = t - Date.now();
+            if (preview || isNaN(t) || wait <= 0) { fn(); } else if (wait < 2147483647) { setTimeout(fn, wait); }
+        }
+        document.querySelectorAll('[data-reveal-at]').forEach(function (el) { at(el, 'data-reveal-at', function () { el.hidden = false; }); });
+        document.querySelectorAll('[data-hide-at]').forEach(function (el) { at(el, 'data-hide-at', function () { el.hidden = true; }); });
+        if (preview) document.querySelectorAll('a[href="misa.html"], a[href="ceremonia.html"]').forEach(function (a) { a.href += '?vista-misa'; });
+    })();
+    </script>
 
     <!-- Footer -->
     <footer class="footer">

@@ -2121,3 +2121,27 @@ section h2 {
         transform: none;
     }
 }
+
+/* Misa / Mass booklet (wedding-day.html) */
+.mass-booklet { margin-top: 1rem; }
+.mass-link { margin-bottom: 3rem; text-align: center; }
+.mass-link .section-intro { margin-bottom: 2rem; }
+.mass-back { font-family: var(--font-body); font-size: 0.85rem; margin-bottom: 1rem; }
+.mass-back a { color: #000; text-decoration: none; border-bottom: 1px solid #000; }
+.mass-booklet > div { max-width: 760px; margin: 0 auto; font-family: var(--font-elegant); font-size: 1.15rem; line-height: 1.7; color: var(--text-color); }
+.mass-booklet h4 { font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; margin: 2.2rem 0 0.8rem; padding-bottom: 0.3rem; border-bottom: 1px solid #000; text-transform: uppercase; letter-spacing: 0.05em; }
+.mass-booklet p { margin: 0 0 0.9rem; }
+.mass-booklet ul { margin: 0 0 1rem 1.4rem; }
+.mass-booklet li { margin-bottom: 0.4rem; }
+.mass-cover { text-align: center; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.5; margin-bottom: 1.5rem !important; }
+.mass-role { font-weight: 700; font-family: var(--font-body); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; margin-right: 0.3rem; }
+.mass-response { text-align: center; font-style: italic; font-weight: 700; }
+.mass-ref { text-transform: none; letter-spacing: 0; font-size: 0.95rem; color: #666; margin-left: 0.4rem; }
+.mass-sub { font-family: var(--font-body); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-top: 1.2rem !important; }
+.mass-note { margin-top: 2.5rem !important; font-size: 0.8rem; color: #777; font-family: var(--font-body); line-height: 1.5; }
+@media (max-width: 768px) { .mass-booklet > div { font-size: 1.05rem; } }
+.ritual-eyebrow { display: block; font-family: var(--font-body); font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase; color: #8a6d3b; margin: 0.6rem 0; }
+.ritual-signs { display: block; font-size: 2rem; color: #8a6d3b; margin: 0.4rem 0; }
+#ceremonia .mass-cover strong { display: block; font-size: 2rem; font-weight: 400; margin: 0.4rem 0; }
+.ritual-action { font-style: italic; color: #777; border-left: 2px solid #ccc; padding-left: 0.9rem; font-size: 1.02rem; }
+.ritual-index { margin: 0 0 1rem 1.6rem; list-style: upper-roman; }
